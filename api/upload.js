@@ -7,7 +7,8 @@ const { s3, verify, plan, countPosts, countDailies } = require('./_lib');
 // Giới hạn tổng số ảnh / video đang lưu theo gói
 const LIMIT = { free: { photo: 5, video: 0 }, standard: { photo: 10, video: 3, monthly: true }, premium: { photo: Infinity, video: 9 } };
 const VEXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
-const MAX_VIDEO = 100 * 1024 * 1024, MAX_IMAGE = 8 * 1024 * 1024, MAX_THUMB = 1024 * 1024;
+const AEXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'm4a', 'audio/wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm' };
+const MAX_VIDEO = 100 * 1024 * 1024, MAX_IMAGE = 8 * 1024 * 1024, MAX_THUMB = 1024 * 1024, MAX_AUDIO = 10 * 1024 * 1024;
 const sign = (Key, ContentType, ContentLength) => getSignedUrl(s3,
   new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key, ContentType, ContentLength }), { expiresIn: 300 });
 
@@ -33,17 +34,21 @@ module.exports = async (req, res) => {
     if (!a) return res.status(401).json({ error: 'auth' });
 
     const { type, size, thumbSize = 0, count = 1, kind } = req.body || {};
-    const daily = kind === 'daily'; // ảnh/video Daily (24 giờ): không tính vào hạn mức bài đăng
-    const cnt = Math.min(Math.max(parseInt(count) || 1, 1), 10); // số ảnh trong bài đăng này
-    const isVid = !!VEXT[type], isImg = type === 'image/jpeg';
-    if (!isVid && !isImg) return res.status(400).json({ error: 'type' });
-    if (!Number.isInteger(size) || size <= 0 || size > (isVid ? MAX_VIDEO : MAX_IMAGE)) return res.status(400).json({ error: 'size' });
+    const daily = kind === 'daily'; // ảnh/video/nhạc Daily (24 giờ): không tính vào hạn mức bài đăng
+    const isReview = kind === 'review'; // ảnh đánh giá (tối đa 6 ảnh): không tính vào hạn mức bài đăng
+    const cnt = Math.min(Math.max(parseInt(count) || 1, 1), isReview ? 6 : 10);
+    const isVid = !!VEXT[type], isImg = type === 'image/jpeg', isAud = daily && !!AEXT[type];
+    if (isReview ? !isImg : (!isVid && !isImg && !isAud)) return res.status(400).json({ error: 'type' });
+    const maxSz = isVid ? MAX_VIDEO : isAud ? MAX_AUDIO : MAX_IMAGE;
+    if (!Number.isInteger(size) || size <= 0 || size > maxSz) return res.status(400).json({ error: 'size' });
     if (!Number.isInteger(thumbSize) || thumbSize < 0 || thumbSize > MAX_THUMB) return res.status(400).json({ error: 'thumb' });
 
     step = 'plan';
     const L = LIMIT[await plan(a)] || LIMIT.free;
     step = 'count';
-    if (daily) {
+    if (isReview) {
+      // Đánh giá chỉ giới hạn tối đa 6 ảnh / lượt đánh giá
+    } else if (daily) {
       if ((await countDailies(a)) >= 10) return res.status(403).json({ error: 'daily-limit' });
     } else if (isVid) {
       if (L.video === 0) return res.status(403).json({ error: 'plan-free' });
@@ -57,11 +62,12 @@ module.exports = async (req, res) => {
 
     step = 'sign';
     const id = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-    const key = daily ? `daily/${a.uid}/${id}.${isVid ? VEXT[type] : 'jpg'}`
+    const key = isReview ? `reviews/${a.uid}/${id}.jpg`
+      : daily ? `daily/${a.uid}/${id}.${isVid ? VEXT[type] : isAud ? AEXT[type] : 'jpg'}`
       : isVid ? `videos/${a.uid}/${id}.${VEXT[type]}` : `images/${a.uid}/${id}.jpg`;
     const out = { url: await sign(key, type, size), publicUrl: `${process.env.R2_PUBLIC_URL}/${key}` };
     if (thumbSize > 0) {
-      const tk = `images/${a.uid}/${id}_t.jpg`;
+      const tk = isReview ? `reviews/${a.uid}/${id}_t.jpg` : `images/${a.uid}/${id}_t.jpg`;
       out.thumbUrl = await sign(tk, 'image/jpeg', thumbSize);
       out.thumbPublicUrl = `${process.env.R2_PUBLIC_URL}/${tk}`;
     }

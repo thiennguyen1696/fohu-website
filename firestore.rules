@@ -20,6 +20,50 @@ service cloud.firestore {
                     && request.resource.data.plan == resource.data.plan && request.resource.data.kyc == resource.data.kyc
                     && request.resource.data.get('applied',0) == resource.data.get('applied',0) + 1
                     && (resource.data.plan == 'premium' || (resource.data.plan == 'standard' && resource.data.get('applied',0) < 5))) || admin();
+
+      match /notifs/{n} {
+        allow read, update, delete: if signed() && request.auth.uid == u;
+        allow create: if signed();
+      }
+      match /pushTokens/{t} {
+        allow read, write: if signed() && request.auth.uid == u;
+      }
+    }
+
+    match /usernames/{uname} {
+      allow read: if signed();
+      allow create, update: if signed() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signed() && resource.data.uid == request.auth.uid;
+    }
+
+    match /dailies/{d} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
+    }
+
+    match /reviews/{r} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.from == request.auth.uid
+                    && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+                    && (!('imgs' in request.resource.data) || request.resource.data.imgs.size() <= 6);
+    }
+
+    match /orders/{o} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+      allow update: if signed() && (resource.data.uid == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applyCount']));
+      allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
+      match /private/{p} {
+        allow read: if signed();
+        allow create, delete: if signed();
+      }
+      match /applies/{a} {
+        allow read, create: if signed();
+      }
+      match /unlocks/{u} {
+        allow read, create: if signed() && request.auth.uid == u;
+      }
     }
 
     match /posts/{p} {

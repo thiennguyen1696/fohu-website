@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     const old = await db.collection('dailies').where('at', '<', cutoff).limit(400).get();
     const base = (process.env.R2_PUBLIC_URL || '') + '/';
     const keys = [];
-    old.docs.forEach((d) => { const x = d.data(); [x.media, x.thumb].forEach((u) => { if (typeof u === 'string' && u.startsWith(base)) keys.push(u.slice(base.length)); }); });
+    old.docs.forEach((d) => { const x = d.data(); [x.media, x.thumb, x.music && x.music.url].forEach((u) => { if (typeof u === 'string' && u.startsWith(base)) keys.push(u.slice(base.length)); }); });
     if (keys.length) await s3.send(new DeleteObjectsCommand({ Bucket: process.env.R2_BUCKET, Delete: { Objects: keys.slice(0, 1000).map((Key) => ({ Key })) } }));
     const b2 = db.batch();
     old.docs.forEach((d) => b2.delete(d.ref));

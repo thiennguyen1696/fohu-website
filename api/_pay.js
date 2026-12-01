@@ -1,10 +1,11 @@
 // Kích hoạt gói cho một phiếu thanh toán (dùng chung cho webhook SePay và nút "Kích hoạt tay" của quản trị).
+const { sendPush } = require('./_push');
 const PRICE = { standard: 99000, premium: 149000 }; // phải khớp trang Đối tác và firestore.rules
 const DAYS = 30;
 
 async function activate(db, admin, code, { amount, txId, force } = {}) {
   const pref = db.doc(`payments/${code}`);
-  let result = 'ok';
+  let result = 'ok', targetUid = '', targetPlan = '';
   await db.runTransaction(async (t) => {
     const ps = await t.get(pref);
     if (!ps.exists) { result = 'unknown-code'; return; }
@@ -25,7 +26,19 @@ async function activate(db, admin, code, { amount, txId, force } = {}) {
     t.update(uref, { plan: p.plan, planUntil: admin.firestore.Timestamp.fromMillis(base + DAYS * 864e5) });
     t.update(pref, { status: 'paid', txId: force ? 'manual' : (txId || ''), amountPaid: force ? PRICE[p.plan] : amount, paidAt: ts });
     t.set(db.collection(`users/${p.uid}/notifs`).doc(), { type: 'plan', plan: p.plan, read: false, at: ts });
+    targetUid = p.uid;
+    targetPlan = p.plan;
   });
+  if (result === 'ok' && targetUid) {
+    sendPush(db, admin, {
+      uids: [targetUid],
+      type: 'plan',
+      title: 'FOHU – Gói đối tác đã kích hoạt',
+      body: `Gói ${targetPlan === 'premium' ? 'Premium' : 'Standard'} của bạn đã được kích hoạt 30 ngày.`,
+      url: '/partner',
+      tag: 'plan_' + code,
+    }).catch(() => {});
+  }
   return result;
 }
 module.exports = { activate, PRICE, DAYS };

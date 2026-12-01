@@ -5,6 +5,9 @@ const { verify, s3 } = require('./_lib');
 const { PutObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
 const crypto = require('crypto');
 const { activate } = require('./_pay');
+const { sendPush } = require('./_push');
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 const isAdmin = (a) => {
   const list = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
@@ -95,7 +98,7 @@ async function buildStats(db, admin) {
 // Dung lượng R2 theo thư mục (đếm tối đa 20.000 tệp mỗi thư mục; vượt quá thì đánh dấu ước tính)
 async function storageStats() {
   const out = {}; let truncated = false;
-  for (const pre of ['images/', 'videos/', 'daily/']) {
+  for (const pre of ['images/', 'videos/', 'daily/', 'reviews/']) {
     let tok, n = 0, bytes = 0, pages = 0;
     do {
       const r = await s3.send(new ListObjectsV2Command({ Bucket: process.env.R2_BUCKET, Prefix: pre, ContinuationToken: tok }));
@@ -105,7 +108,7 @@ async function storageStats() {
     } while (tok);
     out[pre.slice(0, -1)] = { n, bytes };
   }
-  const total = out.images.bytes + out.videos.bytes + out.daily.bytes;
+  const total = out.images.bytes + out.videos.bytes + out.daily.bytes + out.reviews.bytes;
   return { ...out, total, truncated, estUsd: Math.max(0, total / 1e9 - 10) * 0.015 };
 }
 
@@ -195,7 +198,72 @@ module.exports = async (req, res) => {
         return { id: d.id, name: t.name, email: t.email, subject: t.subject, message: t.message, status: t.status, at: t.at && t.at.toMillis ? t.at.toMillis() : 0 }; }) });
     }
 
+    if (action === 'users') { // danh sách người dùng để tra cứu và cấp gói Standard / Premium
+      const rawQ = String(req.body.q || '').trim(), q = norm(rawQ);
+      const snap = await db.collection('users').limit(500).get();
+      const mapUser = (d) => {
+        const u = d.data() || {};
+        return { uid: d.id, name: u.name || '', email: u.email || '', username: u.username || '', phone: u.phone || '',
+          plan: u.plan || 'free', planUntil: msOf(u.planUntil), kyc: !!u.kyc, av: /^https?:/.test(u.av || '') ? u.av : '', at: msOf(u.at) };
+      };
+      let list = snap.docs.map(mapUser);
+      if (rawQ && ID.test(rawQ) && !list.some((x) => x.uid === rawQ)) {
+        const extra = await db.doc(`users/${rawQ}`).get();
+        if (extra.exists) list.unshift(mapUser(extra));
+      }
+      if (q) {
+        list = list.filter((u) => norm(u.name).includes(q) || norm(u.email).includes(q) || norm(u.username).includes(q) || norm(u.uid).includes(q) || norm(u.phone).includes(q));
+      }
+      list.sort((x, y) => y.at - x.at);
+      return res.status(200).json({ items: list.slice(0, 80), total: list.length });
+    }
+
+    if (action === 'broadcast') { // gửi thông báo hệ thống tới người dùng
+      const title = String(req.body.title || '').trim().slice(0, 100);
+      const message = String(req.body.message || '').trim().slice(0, 300);
+      const target = ['all', 'free', 'paid'].includes(req.body.target) ? req.body.target : 'all';
+      if (!title || !message) return res.status(400).json({ error: 'missing' });
+      const snap = await db.collection('users').limit(500).get();
+      const uids = snap.docs.filter((d) => {
+        const p = d.data().plan || 'free';
+        return target === 'all' || (target === 'free' ? p === 'free' : p !== 'free');
+      }).map((d) => d.id);
+      const ts = admin.firestore.FieldValue.serverTimestamp();
+      for (let i = 0; i < uids.length; i += 400) {
+        const b = db.batch();
+        uids.slice(i, i + 400).forEach((uid) => b.set(db.collection(`users/${uid}/notifs`).doc(), { type: 'system', title, text: message, read: false, at: ts }));
+        await b.commit();
+      }
+      await sendPush(db, admin, { uids, type: 'system', title, body: message, url: '/', tag: 'sys_' + Date.now() });
+      return res.status(200).json({ ok: true, sent: uids.length });
+    }
+
     if (!ID.test(String(id || ''))) return res.status(400).json({ error: 'id' });
+
+    if (action === 'setPlan') { // cấp / đổi gói Standard, Premium hoặc Free cho bất kỳ người dùng nào
+      const targetPlan = String(req.body.plan || '').toLowerCase();
+      if (!['free', 'standard', 'premium'].includes(targetPlan)) return res.status(400).json({ error: 'plan' });
+      let days = Number(req.body.days);
+      if (targetPlan === 'free') days = 0;
+      else if (days !== 0) days = Math.min(3650, Math.max(1, Math.round(Number.isFinite(days) ? days : 30)));
+      const uref = db.doc(`users/${id}`), us = await uref.get();
+      if (!us.exists) return res.status(404).json({ error: 'notfound' });
+      const ts = admin.firestore.FieldValue.serverTimestamp(), del = admin.firestore.FieldValue.delete();
+      const untilMs = (targetPlan !== 'free' && days > 0) ? Date.now() + days * DAY : 0;
+      const upd = targetPlan === 'free'
+        ? { plan: 'free', planUntil: del }
+        : { plan: targetPlan, planUntil: untilMs ? admin.firestore.Timestamp.fromMillis(untilMs) : del, planGrantedBy: a.email, planGrantedAt: ts };
+      const b = db.batch();
+      b.update(uref, upd);
+      b.set(db.collection(`users/${id}/notifs`).doc(), { type: 'plan', plan: targetPlan, days: targetPlan === 'free' ? 0 : days, byAdmin: true, read: false, at: ts });
+      await b.commit();
+      const label = targetPlan === 'premium' ? 'Premium' : targetPlan === 'standard' ? 'Standard' : 'Free';
+      const pushBody = targetPlan === 'free'
+        ? 'Tài khoản của bạn đã được chuyển về gói Free.'
+        : `Quản trị viên đã kích hoạt gói ${label} cho bạn${days > 0 ? ` (${days} ngày)` : ' (không thời hạn)'}.`;
+      sendPush(db, admin, { uids: [id], type: 'plan', title: 'FOHU – Cập nhật gói thành viên', body: pushBody, url: '/partner', tag: 'plan_' + id }).catch(() => {});
+      return res.status(200).json({ ok: true, plan: targetPlan, planUntil: untilMs });
+    }
 
     if (action === 'ticketDone') {
       const ref = db.doc(`supportTickets/${id}`);
@@ -225,6 +293,14 @@ module.exports = async (req, res) => {
       if (decision === 'approve') b.update(db.doc(`users/${id}`), { kyc: true });
       b.set(db.collection(`users/${id}/notifs`).doc(), { type: 'kyc', ok: decision === 'approve', text: decision === 'reject' ? why.slice(0, 100) : '', read: false, at: ts });
       await b.commit();
+      sendPush(db, admin, {
+        uids: [id],
+        type: 'kyc',
+        title: decision === 'approve' ? 'Hồ sơ đối tác đã được duyệt' : 'Hồ sơ xác minh chưa đạt',
+        body: decision === 'approve' ? 'Bạn đã được cấp huy hiệu Đã xác minh trên FOHU.' : why.slice(0, 100),
+        url: '/partner',
+        tag: 'kyc_' + id,
+      }).catch(() => {});
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: 'action' });
