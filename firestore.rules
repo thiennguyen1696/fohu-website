@@ -4,6 +4,11 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function admin()  { return signed() && request.auth.token.admin == true; }
     function plan()   { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.plan; }
+    // Chỉ số tháng (UTC) = năm*12 + tháng, dùng để làm mới lượt nhận đơn mỗi tháng
+    function mIdx()   { return request.time.year() * 12 + request.time.month(); }
+    function uPre()   { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function uPost()  { return getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function ord(id)  { return get(/databases/$(db)/documents/orders/$(id)).data; }
     function hasContact(t) {
       return t.matches('.*[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9].*');
     }
@@ -16,61 +21,43 @@ service cloud.firestore {
       allow update: if (signed() && request.auth.uid == u
                     && request.resource.data.plan == resource.data.plan
                     && request.resource.data.kyc == resource.data.kyc
-                    && request.resource.data.get('applied',0) == resource.data.get('applied',0)) || (signed() && request.auth.uid == u
+                    && request.resource.data.get('applied',0) == resource.data.get('applied',0)
+                    && request.resource.data.get('appliedM',0) == resource.data.get('appliedM',0)
+                    // Ngày hết hạn gói chỉ máy chủ được sửa (webhook thanh toán / cron)
+                    && request.resource.data.get('planUntil',null) == resource.data.get('planUntil',null)
+                    && request.resource.data.get('skills', []).size() <= 3)
+                // Nhận đơn: bộ đếm theo tháng. Cùng tháng thì +1 (Standard < 5); sang tháng mới thì đặt lại về 1.
+                || (signed() && request.auth.uid == u
                     && request.resource.data.plan == resource.data.plan && request.resource.data.kyc == resource.data.kyc
-                    && request.resource.data.get('applied',0) == resource.data.get('applied',0) + 1
-                    && (resource.data.plan == 'premium' || (resource.data.plan == 'standard' && resource.data.get('applied',0) < 5))) || admin();
-
-      match /notifs/{n} {
-        allow read, update, delete: if signed() && request.auth.uid == u;
-        allow create: if signed();
-      }
-      match /pushTokens/{t} {
-        allow read, write: if signed() && request.auth.uid == u;
-      }
-    }
-
-    match /usernames/{uname} {
-      allow read: if signed();
-      allow create, update: if signed() && request.resource.data.uid == request.auth.uid;
-      allow delete: if signed() && resource.data.uid == request.auth.uid;
-    }
-
-    match /dailies/{d} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.uid == request.auth.uid;
-      allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
-    }
-
-    match /reviews/{r} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.from == request.auth.uid
-                    && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
-                    && (!('imgs' in request.resource.data) || request.resource.data.imgs.size() <= 6);
-    }
-
-    match /orders/{o} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.uid == request.auth.uid;
-      allow update: if signed() && (resource.data.uid == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applyCount']));
-      allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
-      match /private/{p} {
-        allow read: if signed();
-        allow create, delete: if signed();
-      }
-      match /applies/{a} {
-        allow read, create: if signed();
-      }
-      match /unlocks/{u} {
-        allow read, create: if signed() && request.auth.uid == u;
-      }
+                    && request.resource.data.get('appliedM',0) == mIdx()
+                    && request.resource.data.get('planUntil',null) == resource.data.get('planUntil',null)
+                    && ((resource.data.get('appliedM',0) == mIdx()
+                          && request.resource.data.get('applied',0) == resource.data.get('applied',0) + 1
+                          && (resource.data.plan == 'premium' || (resource.data.plan == 'standard' && resource.data.get('applied',0) < 5)))
+                        || (resource.data.get('appliedM',0) != mIdx() && request.resource.data.get('applied',0) == 1
+                          && (resource.data.plan == 'premium' || resource.data.plan == 'standard'))))
+                // Nâng cấp hồ sơ cũ lên cấu trúc mới (chỉ 1 lần)
+                || (signed() && request.auth.uid == u && !('plan' in resource.data)
+                    && request.resource.data.plan == 'free' && request.resource.data.kyc == false)
+                || admin();
     }
 
     match /posts/{p} {
-      allow read: if signed();
+      // Bảng tin công khai: khách chưa đăng nhập cũng xem được bài đăng (bình luận, hồ sơ, tin nhắn... vẫn yêu cầu đăng nhập)
+      allow read: if true;
       allow create: if signed() && request.resource.data.uid == request.auth.uid
                     && request.resource.data.cap.size() < 1000
-                    && (plan() != 'free' || !hasContact(request.resource.data.cap));
+                    && (plan() != 'free' || !hasContact(request.resource.data.cap))
+                    // Video: chỉ gói trả phí, phải gắn cờ hasVideo và nằm trong thư mục videos/<uid> của chính mình
+                    && (!('video' in request.resource.data) || (plan() != 'free' && request.resource.data.hasVideo == true
+                        && request.resource.data.video.matches('.*/videos/' + request.auth.uid + '/.*')))
+                    // Bài phải ghi tháng đăng (ym, UTC) đúng với giờ máy chủ để tính hạn mức ảnh theo tháng
+                    // Bài nhiều ảnh: tối đa 10 ảnh, extra = số ảnh - 1 (dùng để tính hạn mức)
+                    && (!('imgs' in request.resource.data) || (request.resource.data.imgs.size() <= 10
+                          && request.resource.data.get('extra', 0) == request.resource.data.imgs.size() - 1))
+                    && 'ym' in request.resource.data
+                    && ((request.time.month() < 10 && request.resource.data.ym == string(request.time.year()) + '-0' + string(request.time.month()))
+                        || (request.time.month() >= 10 && request.resource.data.ym == string(request.time.year()) + '-' + string(request.time.month())));
       // Ai cũng chỉ được đổi trường likedBy
       allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy']);
       allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
@@ -82,32 +69,147 @@ service cloud.firestore {
       }
     }
 
-    // Tin tuyển dụng: chỉ gói đối tác được đăng
-    match /jobs/{j} {
+    // Đơn hàng (khách đăng tìm artist): thông tin công khai chỉ gồm tỉnh/thành.
+    // Chi tiết + liên hệ nằm ở orders/{id}/private/info, chỉ chủ đơn hoặc đối tác đã "mở" mới đọc được.
+    match /orders/{o} {
       allow read: if signed();
-      allow create: if signed() && request.resource.data.uid == request.auth.uid && plan() != 'free';
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'province', 'status', 'title', 'cname', 'applyCount', 'at'])
+                    && request.resource.data.status == 'open' && request.resource.data.get('applyCount', 0) == 0
+                    && request.resource.data.get('title', '').size() <= 120 && request.resource.data.get('cname', '').size() <= 60;
+      // Đơn đã đóng được giữ lại làm lịch sử nên người dùng không xóa được; chỉ quản trị mới xóa.
+      allow delete: if admin();
+      // Chủ đơn đổi trạng thái (đang tìm / đã tìm được); đối tác đã mở đơn chỉ được tăng số người ứng tuyển thêm 1,
+      // và phải đi kèm việc tạo hồ sơ ứng tuyển của chính mình trong cùng thao tác.
+      allow update: if signed() && (
+        (resource.data.uid == request.auth.uid && resource.data.get('status', 'open') != 'closed'
+          && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                && request.resource.data.status in ['open', 'filled'])
+              // Đóng đơn: kèm đối tác đã nhận (phải là người đã ứng tuyển) và thời điểm đóng
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'partner', 'closedAt'])
+                && request.resource.data.status == 'closed'
+                && (!('partner' in request.resource.data)
+                    || exists(/databases/$(db)/documents/orders/$(o)/applies/$(request.resource.data.partner))))))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applyCount'])
+          && request.resource.data.get('applyCount', 0) == resource.data.get('applyCount', 0) + 1
+          && resource.data.get('status', 'open') == 'open'
+          && existsAfter(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid))
+          && !exists(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid))));
+
+      // Hồ sơ ứng tuyển: chỉ người đã mở đơn mới ứng tuyển được; chỉ chủ đơn và chính người ứng tuyển đọc được
+      match /applies/{a} {
+        allow read: if signed() && (a == request.auth.uid || get(/databases/$(db)/documents/orders/$(o)).data.uid == request.auth.uid);
+        allow create: if signed() && a == request.auth.uid && request.resource.data.uid == request.auth.uid
+                      && exists(/databases/$(db)/documents/orders/$(o)/unlocks/$(request.auth.uid))
+                      && get(/databases/$(db)/documents/orders/$(o)).data.uid != request.auth.uid;
+      }
+
+      match /private/{p} {
+        allow read: if signed() && (get(/databases/$(db)/documents/orders/$(o)).data.uid == request.auth.uid
+                      || exists(/databases/$(db)/documents/orders/$(o)/unlocks/$(request.auth.uid)));
+        allow create: if signed() && getAfter(/databases/$(db)/documents/orders/$(o)).data.uid == request.auth.uid;
+        allow delete: if signed() && get(/databases/$(db)/documents/orders/$(o)).data.uid == request.auth.uid;
+      }
+      // Mở thông tin: Premium không giới hạn; Standard tối đa 5 lượt/tháng, kèm cập nhật bộ đếm 'applied' + 'appliedM'
+      match /unlocks/{u} {
+        allow read: if signed() && (u == request.auth.uid || get(/databases/$(db)/documents/orders/$(o)).data.uid == request.auth.uid);
+        allow create: if signed() && u == request.auth.uid && request.resource.data.uid == request.auth.uid
+                      && (plan() == 'premium' || (plan() == 'standard' && uPost().get('appliedM', 0) == mIdx()
+                          && ((uPre().get('appliedM', 0) == mIdx() && uPre().get('applied', 0) < 5
+                                 && uPost().get('applied', 0) == uPre().get('applied', 0) + 1)
+                              || (uPre().get('appliedM', 0) != mIdx() && uPost().get('applied', 0) == 1))));
+      }
+    }
+
+    // Tên người dùng (@username) là duy nhất: mỗi tên là một tài liệu, chỉ tạo được khi chưa có ai dùng
+    match /usernames/{h} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid && h.matches('[a-z0-9_.]{3,20}');
+      allow delete: if signed() && resource.data.uid == request.auth.uid;
+    }
+
+    // Thông báo (chuông): mỗi người chỉ đọc/đánh dấu đã đọc/xóa thông báo của mình; người khác chỉ được tạo
+    match /users/{u}/notifs/{n} {
+      allow read: if signed() && request.auth.uid == u;
+      allow create: if signed() && request.resource.data.from == request.auth.uid && request.resource.data.read == false
+                    && request.resource.data.type in ['like', 'comment', 'order', 'apply', 'follow', 'closed', 'review', 'mention'];
+      allow update: if signed() && request.auth.uid == u && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signed() && request.auth.uid == u;
+    }
+
+    // Token nhận thông báo đẩy (FCM Web Push) của từng thiết bị
+    match /users/{u}/pushTokens/{t} {
+      allow read, write: if signed() && request.auth.uid == u;
+    }
+
+    // Thanh toán: người dùng chỉ được TẠO phiếu "pending" đúng giá; chỉ máy chủ (webhook) mới đổi sang "paid"
+    match /payments/{code} {
+      allow read: if signed() && resource.data.uid == request.auth.uid;
+      allow create: if signed() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
+                    && request.resource.data.keys().hasOnly(['uid', 'plan', 'amount', 'status', 'at'])
+                    && ((request.resource.data.plan == 'standard' && request.resource.data.amount == 99000)
+                        || (request.resource.data.plan == 'premium' && request.resource.data.amount == 149000));
+    }
+
+    // Daily (hiển thị 24 giờ, cron dọn mỗi ngày). Hỗ trợ ảnh/video (thư mục daily/<uid>) hoặc Daily chữ kèm lớp sticker/nhạc.
+    match /dailies/{d} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+                    && ((request.resource.data.type in ['image', 'video']
+                          && request.resource.data.media.matches('.*/daily/' + request.auth.uid + '/.*'))
+                        || (request.resource.data.type == 'text'
+                          && request.resource.data.get('media', '') == ''))
+                    && (!('layers' in request.resource.data) || request.resource.data.layers.size() <= 20);
       allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
     }
-    // Ứng tuyển: bắt buộc đi kèm tăng bộ đếm 'applied' (giới hạn 5 job cho Standard)
-    match /applications/{a} {
-      allow read: if signed() && (resource.data.uid == request.auth.uid || resource.data.jobOwner == request.auth.uid);
-      allow create: if signed() && request.resource.data.uid == request.auth.uid
-                    && a == request.resource.data.job + '_' + request.auth.uid
-                    && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('applied',0)
-                       == get(/databases/$(db)/documents/users/$(request.auth.uid)).data.get('applied',0) + 1;
+
+    // Yêu cầu hỗ trợ: người dùng chỉ tạo và đọc yêu cầu của mình; quản trị xử lý qua máy chủ
+    match /supportTickets/{t} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
+                    && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'subject', 'message', 'status', 'at'])
+                    && request.resource.data.subject.size() <= 120 && request.resource.data.message.size() <= 2000;
+      allow read: if signed() && resource.data.uid == request.auth.uid;
+    }
+
+    // Đánh giá sao: chỉ khi đơn đã đóng, giữa chủ đơn và đối tác đã nhận đơn (mỗi bên một lần, không sửa/xóa được), kèm tối đa 6 ảnh
+    match /reviews/{rid} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.from == request.auth.uid
+                    && rid == request.resource.data.order + '_' + request.auth.uid
+                    && request.resource.data.keys().hasOnly(['order', 'from', 'to', 'stars', 'text', 'imgs', 'at'])
+                    && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+                    && request.resource.data.text.size() <= 300
+                    && (!('imgs' in request.resource.data) || (request.resource.data.imgs is list && request.resource.data.imgs.size() <= 6))
+                    && ord(request.resource.data.order).status == 'closed'
+                    && ((request.resource.data.from == ord(request.resource.data.order).uid
+                         && request.resource.data.to == ord(request.resource.data.order).get('partner', ''))
+                        || (request.resource.data.from == ord(request.resource.data.order).get('partner', '')
+                            && request.resource.data.to == ord(request.resource.data.order).uid));
+    }
+
+    // Quan tâm (theo dõi): mỗi người chỉ tạo/xóa quan hệ của chính mình
+    match /follows/{fid} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
+                    && fid == request.auth.uid + '_' + request.resource.data.to
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'at']);
+      allow delete: if signed() && resource.data.from == request.auth.uid;
     }
 
     // Hồ sơ KYC (ảnh CCCD): chỉ chủ tài khoản và admin xem được
     match /partnerRequests/{u} {
       allow read: if signed() && (request.auth.uid == u || admin());
       allow create: if signed() && request.auth.uid == u && request.resource.data.status == 'pending';
-      allow update: if admin();
+      // Hồ sơ bị từ chối thì chủ tài khoản được gửi lại (đặt về pending); việc duyệt do máy chủ (trang quản trị) thực hiện
+      allow update: if admin() || (signed() && request.auth.uid == u && resource.data.status == 'rejected' && request.resource.data.status == 'pending');
     }
 
     match /chats/{c} {
       allow read: if signed() && request.auth.uid in resource.data.members;
       allow create: if signed() && request.auth.uid in request.resource.data.members;
-      allow update: if signed() && request.auth.uid in resource.data.members;
+      allow update: if signed() && request.auth.uid in resource.data.members
+                    && request.resource.data.members.size() == resource.data.members.size()
+                    && request.resource.data.members.hasAll(resource.data.members);
       match /messages/{m} {
         allow read: if signed() && request.auth.uid in get(/databases/$(db)/documents/chats/$(c)).data.members;
         allow create: if signed() && request.resource.data.from == request.auth.uid
