@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null; }
-    function admin()  { return signed() && request.auth.token.admin == true; }
+    function admin()  { return signed() && request.auth.token.email_verified == true && request.auth.token.email is string && request.auth.token.email.lower() in ['fohumedia@gmail.com', 'thien.nguyen1696@gmail.com']; }
     function plan()   { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data.plan; }
     // Chỉ số tháng (UTC) = năm*12 + tháng, dùng để làm mới lượt nhận đơn mỗi tháng
     function mIdx()   { return request.time.year() * 12 + request.time.month(); }
