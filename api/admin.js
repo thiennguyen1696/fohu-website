@@ -1,5 +1,5 @@
-// Trang quản trị: duyệt hồ sơ xác minh đối tác (xem ảnh CCCD, duyệt/từ chối).
-// Chỉ các email trong biến môi trường ADMIN_EMAILS (cách nhau bằng dấu phẩy) mới dùng được.
+// Trang quản trị: duyệt hồ sơ xác minh đối tác, quản lý người dùng, thanh toán, hỗ trợ.
+// Chỉ 2 tài khoản quản trị cố định dưới đây mới được phép truy cập.
 const { init } = require('./_admin');
 const { verify, s3 } = require('./_lib');
 const { PutObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
@@ -9,10 +9,8 @@ const { sendPush } = require('./_push');
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
-const isAdmin = (a) => {
-  const list = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-  return !!a && !!a.email && a.emailVerified && list.includes(a.email.toLowerCase());
-};
+const ADMIN_EMAILS = ['fohumedia@gmail.com', 'thien.nguyen1696@gmail.com'];
+const isAdmin = (a) => !!a && !!a.email && a.emailVerified && ADMIN_EMAILS.includes(a.email.toLowerCase().trim());
 const ID = /^[A-Za-z0-9_-]{6,128}$/;
 
 // ===== Bảng điều khiển: số liệu tổng quan =====
