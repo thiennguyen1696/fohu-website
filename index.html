@@ -825,7 +825,7 @@ const modal=h=>$('#modal').innerHTML=`<div class="mod" onclick="if(event.target=
 const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;stopAudio();closeMnp();$('#modal').innerHTML='';unPay()};
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
-const APP_VER='04-12-2026.1';
+const APP_VER='04-12-2026.2';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const renderUpd=()=>{const el=$('#upd-bar');if(!el)return;
  if(!UPD||!UPD.version||UPD.version===APP_VER||UPD.version===updDismissed){el.innerHTML='';return}
@@ -1068,7 +1068,7 @@ const usersBody=()=>{
  const head=`<div class="box" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="aduq" value="${E(AD.uq)}" placeholder="Tìm tên, @username, email, UID…" style="flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--bd);background:var(--bg);border-radius:999px" onkeydown="if(event.key==='Enter')adSearchU()"><button class="btn sm" onclick="adSearchU()">Tìm</button><button class="btn g sm" onclick="adRefreshU()">Làm mới</button></div>`;
  if(AD.users===null||AD.uBusy)return head+'<p style="color:var(--mu)">Đang tải danh sách người dùng…</p>';
  if(AD.err)return head+`<p style="color:#d33">${E(AD.err)}</p>`;
- const rows=AD.users.map(u=>`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="au" style="flex:1;min-width:0;cursor:pointer" onclick="nav('u/${u.uid}')">${av(u,38)}<div style="min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>${E(u.name||'Người dùng')}</b>${bdg(u.plan)}${u.kyc?'<span class="sk" style="margin:0;padding:1px 7px;font-size:11px">KYC</span>':''}</div><div style="font-size:12.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.username?'@'+E(u.username)+' · ':''}${E(u.email||u.uid)}</div><div style="font-size:12px;color:var(--mu)">Gói: <b>${PL[u.plan]||'Free'}</b>${u.plan!=='free'?(u.planUntil?' · đến '+fdate(u.planUntil):' · Vĩnh viễn'):''}</div></div></div><button class="btn sm" onclick="adPlanModal('${u.uid}')">Cấp gói</button></div>`).join('');
+ const rows=AD.users.map(u=>`<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="au" style="flex:1;min-width:0;cursor:pointer" onclick="nav('u/${u.uid}')">${av(u,38)}<div style="min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>${E(u.name||'Người dùng')}</b>${bdg(u.plan)}${u.kyc?'<span class="sk" style="margin:0;padding:1px 7px;font-size:11px">KYC</span>':''}${u.isAdmin?'<span class="sk" style="margin:0;padding:1px 7px;font-size:11px">Quản trị</span>':''}</div><div style="font-size:12.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.username?'@'+E(u.username)+' · ':''}${E(u.email||u.uid)}</div><div style="font-size:12px;color:var(--mu)">Gói: <b>${PL[u.plan]||'Free'}</b>${u.plan!=='free'?(u.planUntil?' · đến '+fdate(u.planUntil):' · Vĩnh viễn'):''}</div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="adPlanModal('${u.uid}')">Cấp gói</button>${u.isAdmin?'':`<button class="btn dg sm" onclick="adDelUser('${u.uid}')">Xóa</button>`}</div></div>`).join('');
  return head+(rows||'<p style="color:var(--mu)">Không tìm thấy người dùng phù hợp.</p>')};
 const nf=n=>n==null?'—':Number(n).toLocaleString('vi-VN');
 const fmtB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.round((b||0)/1e3)+' KB';
@@ -1381,6 +1381,14 @@ const A={login,go,closeM,draw,
    if(U[uid]){U[uid].plan=r.plan;if(r.planUntil)U[uid].planUntil=r.planUntil;else delete U[uid].planUntil}
    closeM();toast(`Đã cập nhật gói ${PL[r.plan]}`);draw()}
   catch(x){if(e)e.textContent='Lỗi: '+x.code;if(b){b.disabled=false;b.textContent='Xác nhận'}}},
+ adDelUser:async uid=>{const u=(AD.users||[]).find(x=>x.uid===uid)||U[uid]||{};const label=(u.name||u.email||uid)+(u.username?' (@'+u.username+')':'')+(u.email&&u.name?' · '+u.email:'');
+  if(!await ask('Xóa người dùng này?',`Tài khoản ${label} cùng toàn bộ bài viết, daily, tin nhắn, đơn hàng, ảnh/video R2 và đăng nhập Firebase Auth sẽ bị xóa VĨNH VIỄN và không thể khôi phục.`,'Tiếp tục xóa',{danger:1}))return;
+  if(!await ask('Xác nhận lần cuối?',`Bạn chắc chắn muốn xóa vĩnh viễn tài khoản ${u.email||u.name||uid}?`,'Xóa vĩnh viễn',{danger:1}))return;
+  try{await api('/api/admin',{action:'deleteUser',id:uid});
+   if(AD.users)AD.users=AD.users.filter(x=>x.uid!==uid);
+   DIR=DIR.filter(x=>x.uid!==uid);delete U[uid];AD.dash=null;AD.dkey='';
+   toast(`Đã xóa vĩnh viễn tài khoản ${u.name||u.email||uid}`);draw()}
+  catch(x){toast(x.code==='protected'?'Không thể xóa tài khoản quản trị.':x.code==='notfound'?'Tài khoản không tồn tại hoặc đã bị xóa.':'Lỗi xóa người dùng: '+x.code)}},
  adBroadcast:async()=>{const title=($('#syst')?.value||'').trim(),message=($('#sysm')?.value||'').trim(),target=$('#systg')?.value||'all',e=$('#syser');
   if(e)e.textContent='';if(!title||!message)return e&&(e.textContent='Hãy nhập tiêu đề và nội dung thông báo');
   if(!await ask('Gửi thông báo hệ thống?','Thông báo sẽ được gửi đến hộp chuông và thiết bị đã bật thông báo đẩy.','Gửi ngay'))return;
