@@ -2,7 +2,7 @@
 // Chỉ 2 tài khoản quản trị cố định dưới đây mới được phép truy cập.
 const { init } = require('./_admin');
 const { verify, s3 } = require('./_lib');
-const { PutObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
+const { PutObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
 const crypto = require('crypto');
 const { activate } = require('./_pay');
 const { sendPush } = require('./_push');
@@ -10,8 +10,54 @@ const { sendPush } = require('./_push');
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 const ADMIN_EMAILS = ['fohumedia@gmail.com', 'thien.nguyen1696@gmail.com'];
-const isAdmin = (a) => !!a && !!a.email && a.emailVerified && ADMIN_EMAILS.includes(a.email.toLowerCase().trim());
+const isProtectedEmail = (em) => !!em && ADMIN_EMAILS.includes(String(em).toLowerCase().trim());
+const isAdmin = (a) => !!a && !!a.email && a.emailVerified && isProtectedEmail(a.email);
 const ID = /^[A-Za-z0-9_-]{6,128}$/;
+
+async function delRefs(db, refs) {
+  for (let i = 0; i < refs.length; i += 400) {
+    const b = db.batch();
+    refs.slice(i, i + 400).forEach((r) => b.delete(r));
+    await b.commit();
+  }
+}
+async function delSub(db, colRef) {
+  while (true) {
+    const s = await colRef.limit(300).get();
+    if (s.empty) break;
+    await delRefs(db, s.docs.map((d) => d.ref));
+  }
+}
+async function delQuery(db, q, onEach) {
+  let total = 0;
+  while (true) {
+    const s = await q.limit(300).get();
+    if (s.empty) break;
+    if (onEach) for (const d of s.docs) await onEach(d);
+    await delRefs(db, s.docs.map((d) => d.ref));
+    total += s.size;
+  }
+  return total;
+}
+async function delR2User(uid) {
+  if (!process.env.R2_BUCKET) return 0;
+  let total = 0;
+  for (const p of ['images/', 'videos/', 'daily/', 'reviews/']) {
+    let tok, pages = 0;
+    try {
+      do {
+        const r = await s3.send(new ListObjectsV2Command({ Bucket: process.env.R2_BUCKET, Prefix: `${p}${uid}/`, ContinuationToken: tok }));
+        const objs = (r.Contents || []).filter((o) => o && o.Key).map((o) => ({ Key: o.Key }));
+        if (objs.length) {
+          await s3.send(new DeleteObjectsCommand({ Bucket: process.env.R2_BUCKET, Delete: { Objects: objs } }));
+          total += objs.length;
+        }
+        tok = r.IsTruncated ? r.NextContinuationToken : null;
+      } while (tok && ++pages < 20);
+    } catch (e) { /* bỏ qua lỗi dọn R2 */ }
+  }
+  return total;
+}
 
 // ===== Bảng điều khiển: số liệu tổng quan =====
 const DAY = 864e5, VN = 7 * 3600e3;
@@ -196,15 +242,28 @@ module.exports = async (req, res) => {
         return { id: d.id, name: t.name, email: t.email, subject: t.subject, message: t.message, status: t.status, at: t.at && t.at.toMillis ? t.at.toMillis() : 0 }; }) });
     }
 
-    if (action === 'users') { // danh sách người dùng để tra cứu và cấp gói Standard / Premium
+    if (action === 'users') { // danh sách người dùng để tra cứu, cấp gói và xóa tài khoản
       const rawQ = String(req.body.q || '').trim(), q = norm(rawQ);
       const snap = await db.collection('users').limit(500).get();
+      const authMap = new Map();
+      try {
+        const ar = await admin.auth().listUsers(500);
+        ar.users.forEach((au) => authMap.set(au.uid, au));
+      } catch (e) {}
       const mapUser = (d) => {
-        const u = d.data() || {};
-        return { uid: d.id, name: u.name || '', email: u.email || '', username: u.username || '', phone: u.phone || '',
-          plan: u.plan || 'free', planUntil: msOf(u.planUntil), kyc: !!u.kyc, av: /^https?:/.test(u.av || '') ? u.av : '', at: msOf(u.at) };
+        const u = d.data() || {}, au = authMap.get(d.id);
+        const email = u.email || (au && au.email) || '';
+        return { uid: d.id, name: u.name || (au && au.displayName) || '', email, username: u.username || '', phone: u.phone || '',
+          plan: u.plan || 'free', planUntil: msOf(u.planUntil), kyc: !!u.kyc, av: /^https?:/.test(u.av || '') ? u.av : '', at: msOf(u.at), isAdmin: isProtectedEmail(email) };
       };
       let list = snap.docs.map(mapUser);
+      const seen = new Set(list.map((x) => x.uid));
+      for (const [uid, au] of authMap.entries()) {
+        if (seen.has(uid)) continue;
+        const ct = Date.parse(au.metadata?.creationTime || '') || 0;
+        list.push({ uid, name: au.displayName || '', email: au.email || '', username: '', phone: '',
+          plan: 'free', planUntil: 0, kyc: false, av: '', at: ct, isAdmin: isProtectedEmail(au.email) });
+      }
       if (rawQ && ID.test(rawQ) && !list.some((x) => x.uid === rawQ)) {
         const extra = await db.doc(`users/${rawQ}`).get();
         if (extra.exists) list.unshift(mapUser(extra));
@@ -237,6 +296,41 @@ module.exports = async (req, res) => {
     }
 
     if (!ID.test(String(id || ''))) return res.status(400).json({ error: 'id' });
+
+    if (action === 'deleteUser') { // xóa đồng bộ Firebase Auth + Firestore + media R2 của người dùng
+      if (id === a.uid) return res.status(400).json({ error: 'protected' });
+      const uref = db.doc(`users/${id}`), us = await uref.get();
+      let authUser = null;
+      try { authUser = await admin.auth().getUser(id); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+      if (!us.exists && !authUser) return res.status(404).json({ error: 'notfound' });
+      const u = us.exists ? (us.data() || {}) : {};
+      if (isProtectedEmail(u.email) || isProtectedEmail(authUser && authUser.email)) {
+        return res.status(403).json({ error: 'protected' });
+      }
+      if (u.username) await db.doc(`usernames/${String(u.username).toLowerCase()}`).delete().catch(() => {});
+      await delQuery(db, db.collection('usernames').where('uid', '==', id));
+      await delSub(db, uref.collection('notifs'));
+      await delSub(db, uref.collection('pushTokens'));
+      if (us.exists) await uref.delete();
+      await db.doc(`partnerRequests/${id}`).delete().catch(() => {});
+      const posts = await delQuery(db, db.collection('posts').where('uid', '==', id), (d) => delSub(db, d.ref.collection('comments')));
+      const dailies = await delQuery(db, db.collection('dailies').where('uid', '==', id));
+      const follows = (await delQuery(db, db.collection('follows').where('from', '==', id)))
+        + (await delQuery(db, db.collection('follows').where('to', '==', id)));
+      const orders = await delQuery(db, db.collection('orders').where('uid', '==', id), async (d) => {
+        await delSub(db, d.ref.collection('private'));
+        await delSub(db, d.ref.collection('applies'));
+        await delSub(db, d.ref.collection('unlocks'));
+      });
+      const chats = await delQuery(db, db.collection('chats').where('members', 'array-contains', id), (d) => delSub(db, d.ref.collection('messages')));
+      const reviews = (await delQuery(db, db.collection('reviews').where('from', '==', id)))
+        + (await delQuery(db, db.collection('reviews').where('to', '==', id)));
+      const r2 = await delR2User(id);
+      if (authUser) {
+        try { await admin.auth().deleteUser(id); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+      }
+      return res.status(200).json({ ok: true, uid: id, deleted: { posts, dailies, orders, follows, chats, reviews, r2 } });
+    }
 
     if (action === 'setPlan') { // cấp / đổi gói Standard, Premium hoặc Free cho bất kỳ người dùng nào
       const targetPlan = String(req.body.plan || '').toLowerCase();
