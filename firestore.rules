@@ -171,13 +171,21 @@ service cloud.firestore {
       allow read: if signed() && resource.data.uid == request.auth.uid;
     }
 
-    // Đánh giá sao: chỉ khi đơn đã đóng, giữa chủ đơn và đối tác đã nhận đơn (mỗi bên một lần, không sửa/xóa được), kèm tối đa 6 ảnh
+    // Đánh giá sao: chỉ khi đơn đã đóng, giữa chủ đơn và đối tác đã nhận đơn (mỗi bên một lần, không sửa/xóa được), kèm 5 chỉ tiêu & tối đa 6 ảnh
     match /reviews/{rid} {
       allow read: if signed();
       allow create: if signed() && request.resource.data.from == request.auth.uid
                     && rid == request.resource.data.order + '_' + request.auth.uid
-                    && request.resource.data.keys().hasOnly(['order', 'from', 'to', 'stars', 'text', 'imgs', 'at'])
-                    && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+                    && request.resource.data.keys().hasOnly(['order', 'from', 'to', 'stars', 'criteria', 'text', 'imgs', 'at'])
+                    && request.resource.data.stars is number && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+                    && (!('criteria' in request.resource.data) || (request.resource.data.criteria is map
+                          && request.resource.data.criteria.keys().hasOnly(['attitude', 'speed', 'quality', 'punctuality', 'value'])
+                          && request.resource.data.criteria.keys().hasAll(['attitude', 'speed', 'quality', 'punctuality', 'value'])
+                          && request.resource.data.criteria.attitude is int && request.resource.data.criteria.attitude >= 1 && request.resource.data.criteria.attitude <= 5
+                          && request.resource.data.criteria.speed is int && request.resource.data.criteria.speed >= 1 && request.resource.data.criteria.speed <= 5
+                          && request.resource.data.criteria.quality is int && request.resource.data.criteria.quality >= 1 && request.resource.data.criteria.quality <= 5
+                          && request.resource.data.criteria.punctuality is int && request.resource.data.criteria.punctuality >= 1 && request.resource.data.criteria.punctuality <= 5
+                          && request.resource.data.criteria.value is int && request.resource.data.criteria.value >= 1 && request.resource.data.criteria.value <= 5))
                     && request.resource.data.text.size() <= 300
                     && (!('imgs' in request.resource.data) || (request.resource.data.imgs is list && request.resource.data.imgs.size() <= 6))
                     && ord(request.resource.data.order).status == 'closed'
