@@ -580,13 +580,13 @@ const bdg=p=>p&&p!=='free'?`<span class="bdg ${p}">${PL[p].toUpperCase()}</span>
 const isM=u=>MEDIA_BASE&&typeof u==='string'&&u.startsWith(MEDIA_BASE+'/'),isV=isM;
 const vthumb=p=>isV(p.video)?(safe(p.thumb)?'':`<video src="${E(p.video)}#t=0.1" muted preload="metadata" playsinline style="width:100%;height:100%;object-fit:cover"></video>`)+`<em style="left:6px;right:auto;pointer-events:none">▶</em>`:'';
 const usage=()=>api('/api/usage',{}); // máy chủ tính, không cần chỉ mục Firestore
-const errMsg=c=>({'img-read':'Không đọc được ảnh này. Hãy thử ảnh JPG hoặc PNG.','daily-limit':'Bạn đã có 10 daily đang hiển thị. Hãy xóa bớt hoặc chờ hết 24 giờ.','video-dai':'Video daily tối đa 30 giây.','photo-limit-month':'Bạn đã dùng hết 10 ảnh của tháng này. Hãy chờ sang tháng mới hoặc nâng cấp Premium.','photo-limit':'Bạn đã dùng hết số ảnh của gói. Hãy xóa bớt ảnh cũ hoặc nâng cấp gói.','plan-free':'Gói Free chưa đăng được video. Hãy nâng cấp gói đối tác để đăng video.','limit':'Bạn đã dùng hết số video của gói. Hãy xóa bớt video cũ hoặc nâng cấp gói.','video-vuot-100MB':'Video vượt quá 100MB.'}[c]||'Lỗi: '+c);
+const errMsg=c=>({'img-read':'Không đọc được ảnh này. Hãy thử ảnh JPG hoặc PNG.','daily-limit':'Bạn đã có 10 daily đang hiển thị. Hãy xóa bớt hoặc chờ hết 24 giờ.','video-dai':'Video daily tối đa 30 giây.','photo-limit-month':'Bạn đã dùng hết 10 ảnh của tháng này. Hãy chờ sang tháng mới hoặc nâng cấp Premium.','photo-limit':'Bạn đã dùng hết số ảnh của gói. Hãy xóa bớt ảnh cũ hoặc nâng cấp gói.','plan-free':'Gói Free chưa đăng được video. Hãy nâng cấp gói đối tác để đăng video.','limit':'Bạn đã dùng hết số video của gói. Hãy xóa bớt video cũ hoặc nâng cấp gói.','video-vuot-500MB':'Video vượt quá 500MB.'}[c]||'Lỗi: '+c);
 const api=async(path,body)=>{const t=await au.getIdToken();const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:j.error||'api-'+r.status,detail:j.step?j.step+': '+(j.detail||''):''};return j};
 const putR=(url,blob,type,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',type);if(prog)x.upload.onprogress=e=>$('#pb').textContent='Đang tải '+Math.round(e.loaded/e.total*100)+'%';x.onload=()=>x.status<300?ok():no({code:'r2-'+x.status});x.onerror=()=>no({code:'r2-network/cors'});x.send(blob)});
 const blobOf=(f,m,q)=>new Promise(r=>{const i=new Image;i.onerror=()=>r(null);i.onload=()=>{const s=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(r,'image/jpeg',q)};i.src=URL.createObjectURL(f)});
 const poster=f=>new Promise(r=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';v.src=URL.createObjectURL(f);v.onloadeddata=()=>{v.currentTime=Math.min(.5,(v.duration||1)/2)};v.onseeked=()=>{const s=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=v.videoWidth*s;c.height=v.videoHeight*s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(r,'image/jpeg',.82)};v.onerror=()=>r(null);setTimeout(()=>r(null),8000)});
 const upMedia=async f=>{
- if(f.type.startsWith('video/')){if(f.size>100*1048576)throw{code:'video-vuot-100MB'};const pb=await poster(f);const j=await api('/api/upload',{type:f.type,size:f.size,thumbSize:pb?pb.size:0});await putR(j.url,f,f.type,1);if(pb)await putR(j.thumbUrl,pb,'image/jpeg');return {video:j.publicUrl,hasVideo:true,...(pb?{thumb:j.thumbPublicUrl}:{})}}
+ if(f.type.startsWith('video/')){if(f.size>500*1048576)throw{code:'video-vuot-500MB'};const pb=await poster(f);const j=await api('/api/upload',{type:f.type,size:f.size,thumbSize:pb?pb.size:0});await putR(j.url,f,f.type,1);if(pb)await putR(j.thumbUrl,pb,'image/jpeg');return {video:j.publicUrl,hasVideo:true,...(pb?{thumb:j.thumbPublicUrl}:{})}}
  return upImages([f])};
 const upImages=async files=>{const out=[];let th;for(let i=0;i<files.length;i++){$('#pb').textContent=`Đang tải ${i+1}/${files.length}`;const full=await blobOf(files[i],1600,.82),t=i===0?await blobOf(files[i],480,.75):null;
  const j=await api('/api/upload',{type:'image/jpeg',size:full.size,thumbSize:t?t.size:0,count:files.length});await putR(j.url,full,'image/jpeg');if(t){await putR(j.thumbUrl,t,'image/jpeg');th=j.thumbPublicUrl}out.push(j.publicUrl)}
@@ -920,7 +920,7 @@ const cmpMain=()=>{const n=DR.items.length,paid=me?.plan!=='free',first=(me.name
  <div class="cmp-b" ondragover="event.preventDefault()" ondrop="dropF(event)">${n||DR.cap.trim()||DR.feel||DR.loc?`<div class="dn">Bản nháp của bạn được giữ lại. <a onclick="discardDraft()">Xóa bản nháp</a></div>`:''}
   <div class="cmp-a">${av(me,40)}<div style="min-width:0"><b>${E(me.name)}</b>${DR.feel?` <span class="sub">${E(DR.feel.e)} đang cảm thấy ${E(DR.feel.t)} <a class="xx" title="Bỏ cảm xúc" onclick="clrFeel()">✕</a></span>`:''}${DR.loc?` <span class="sub">tại <b>${E(DR.loc)}</b> <a class="xx" title="Bỏ địa điểm" onclick="clrLoc()">✕</a></span>`:''}<div><span class="aud">${AI.globe} Công khai</span></div></div></div>
   <textarea id="cap" class="cmp-t${n?' has':''}" placeholder="${E(first)} ơi, bạn đang nghĩ gì? (gõ @ để tag, # để gắn hashtag)" rows="3" maxlength="500" oninput="mnpInput(this);capIn(this)" onkeydown="mnpKey(event,this)">${E(DR.cap)}</textarea>
-  <div class="cmp-e"><span class="hint" id="hint" style="${n?'display:none':''}">Bấm biểu tượng ảnh bên dưới để thêm ảnh${paid?'/video':''} (${paid?'tối đa 10 ảnh hoặc 1 video 100MB':'tối đa 10 ảnh'}).</span><button class="ib" title="Chèn emoji" onclick="togEmo()">${AI.smile}</button><span id="emoc">${emoHtml()}</span></div>
+  <div class="cmp-e"><span class="hint" id="hint" style="${n?'display:none':''}">Bấm biểu tượng ảnh bên dưới để thêm ảnh${paid?'/video':''} (${paid?'tối đa 10 ảnh hoặc 1 video 500MB':'tối đa 10 ảnh'}).</span><button class="ib" title="Chèn emoji" onclick="togEmo()">${AI.smile}</button><span id="emoc">${emoHtml()}</span></div>
   <input type="file" id="f" accept="${acc}" multiple onchange="pick(this)" hidden>
   <div class="ug" id="ug"></div><div id="ugh" class="ug-hint"></div>
   <div class="cmp-tb"><span>Thêm vào bài viết</span><div><label for="f" class="tb" title="Ảnh/Video" style="color:var(--act)">${AI.imgI}</label><button class="tb${DR.loc?' on':''}" title="Check-in" onclick="cmpGo('loc')" style="color:#C94865">${AI.pin}</button><button class="tb${DR.feel?' on':''}" title="Cảm xúc" onclick="cmpGo('feel')" style="color:var(--tx)">${AI.smile}</button></div></div>
@@ -1053,7 +1053,7 @@ const modal=h=>$('#modal').innerHTML=`<div class="mod" onclick="if(event.target=
 const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;ugEnd(true);stopAudio();closeMnp();$('#modal').innerHTML='';unPay()};
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
-const APP_VER='08-12-2026.6';
+const APP_VER='08-12-2026.7';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1528,7 +1528,7 @@ const A={login,go,closeM,draw,
   if(!vid&&it.some(x=>x.vid))return e.textContent='Hãy xóa video đã chọn trước khi thêm ảnh.';
   if(it.length+fs.length>10)return e.textContent='Chỉ được chọn tối đa 10 ảnh một lần.';
   if(vid&&me.plan==='free')return e.textContent=errMsg('plan-free');
-  if(vid&&fs[0].size>100*1048576)return e.textContent=errMsg('video-vuot-100MB');
+  if(vid&&fs[0].size>500*1048576)return e.textContent=errMsg('video-vuot-500MB');
   const u=await usage().catch(()=>({photos:0,videos:0,monthPhotos:0})),usedN=l.monthly?u.monthPhotos:u.photos;
   if(vid?u.videos>=l.video:usedN+it.length+fs.length>l.photo)return e.textContent=vid?errMsg(l.video===0?'plan-free':'limit'):(usedN+it.length>=l.photo?errMsg(l.monthly?'photo-limit-month':'photo-limit'):`Gói của bạn còn ${Math.max(0,l.photo-usedN-it.length)} ảnh${l.monthly?' trong tháng này':''}, hãy chọn ít ảnh hơn.`);
   fs.forEach(f=>it.push({id:'u'+(++uid0)+Date.now().toString(36),name:f.name,type:f.type,vid,file:f,local:URL.createObjectURL(f),st:'up',pct:0,url:'',thumbUrl:'',xhrs:[]}));
@@ -1721,7 +1721,7 @@ const A={login,go,closeM,draw,
  dsSetSize:v=>{DS.txtSize=+v;const l=DS.layers.find(x=>x.id===DS.sel&&x.kind==='text');if(l){l.size=+v;const sp=document.querySelector(`[data-lid="${l.id}"] .ds-txt`);if(sp)sp.style.fontSize=l.size+'px'}},
  dsBackStk:()=>{dsSyncInputs();DS.tagPick=false;DS.locPick=false;renderDS()},
  dsPickMedia:async el=>{dsSyncInputs();const f=el.files&&el.files[0];el.value='';if(!f)return;const vid=f.type.startsWith('video/');
-  if(vid&&f.size>50*1048576)return toast('Video daily tối đa 50MB.');
+  if(vid&&f.size>150*1048576)return toast('Video daily tối đa 150MB.');
   if(vid&&(await vlen(f))>31)return toast('Video daily tối đa 30 giây.');
   if(DS.local)try{URL.revokeObjectURL(DS.local)}catch(e){}
   DS.file=f;DS.vid=vid;DS.local=URL.createObjectURL(f);renderDS()},

@@ -8,9 +8,9 @@ const { s3, verify, plan, countPosts, countDailies } = require('./_lib');
 const LIMIT = { free: { photo: 5, video: 0 }, standard: { photo: 10, video: 3, monthly: true }, premium: { photo: Infinity, video: 9 } };
 const VEXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 const AEXT = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'm4a', 'audio/wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm' };
-const MAX_VIDEO = 100 * 1024 * 1024, MAX_IMAGE = 8 * 1024 * 1024, MAX_THUMB = 1024 * 1024, MAX_AUDIO = 10 * 1024 * 1024;
+const MAX_VIDEO = 500 * 1024 * 1024, MAX_IMAGE = 8 * 1024 * 1024, MAX_THUMB = 1024 * 1024, MAX_AUDIO = 10 * 1024 * 1024;
 const sign = (Key, ContentType, ContentLength) => getSignedUrl(s3,
-  new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key, ContentType, ContentLength }), { expiresIn: 300 });
+  new PutObjectCommand({ Bucket: process.env.R2_BUCKET, Key, ContentType, ContentLength }), { expiresIn: 1800 });
 
 module.exports = async (req, res) => {
   let step = 'start'; // bước đang chạy, trả về khi lỗi để biết chính xác hỏng ở đâu
