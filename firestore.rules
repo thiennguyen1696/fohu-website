@@ -64,8 +64,26 @@ service cloud.firestore {
                     && 'ym' in request.resource.data
                     && ((request.time.month() < 10 && request.resource.data.ym == string(request.time.year()) + '-0' + string(request.time.month()))
                         || (request.time.month() >= 10 && request.resource.data.ym == string(request.time.year()) + '-' + string(request.time.month())));
-      // Ai cũng chỉ được đổi trường likedBy
-      allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy']);
+      // Ai cũng được đổi likedBy; chủ bài được sửa nội dung, thẻ, địa điểm, cảm xúc, ảnh bìa hoặc sắp xếp/xóa bớt ảnh đã có
+      allow update: if signed() && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
+        || (resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cap', 'tags', 'loc', 'locAddr', 'locId', 'feel', 'thumb', 'img', 'imgs', 'extra', 'editedAt'])
+            && request.resource.data.cap is string && request.resource.data.cap.size() < 1000
+            && (plan() != 'free' || !hasContact(request.resource.data.cap))
+            && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 15))
+            && (!('loc' in request.resource.data) || (request.resource.data.loc is string && request.resource.data.loc.size() <= 80))
+            && (!('thumb' in request.resource.data) || request.resource.data.thumb == resource.data.get('thumb', '')
+                || request.resource.data.thumb == request.resource.data.get('img', '')
+                || (request.resource.data.thumb is string && request.resource.data.thumb.matches('.*/images/' + request.auth.uid + '/.*')))
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['img', 'imgs', 'extra'])
+                || ('imgs' in resource.data && request.resource.data.imgs is list
+                    && request.resource.data.imgs.size() >= 1
+                    && request.resource.data.imgs.size() <= resource.data.imgs.size()
+                    && request.resource.data.imgs.hasOnly(resource.data.imgs)
+                    && request.resource.data.img == request.resource.data.imgs[0]
+                    && request.resource.data.extra == request.resource.data.imgs.size() - 1)))
+      );
       allow delete: if signed() && resource.data.uid == request.auth.uid || admin();
 
       match /comments/{c} {

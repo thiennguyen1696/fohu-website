@@ -270,6 +270,9 @@ button,a{touch-action:manipulation}
 .vt-fr{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid var(--bd);padding:0;background:var(--bd);cursor:pointer;transition:border-color .15s,transform .1s}
 .vt-fr:hover,.vt-fr.on{border-color:var(--ac);transform:scale(1.03)}.vt-fr img{width:100%;height:100%;object-fit:cover;display:block}
 .vt-fr span{position:absolute;right:3px;bottom:3px;background:#000a;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;line-height:1.2}
+.ep-mv{position:absolute;left:4px;bottom:4px;display:flex;gap:3px}
+.ep-mv button{width:22px;height:22px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1}
+.ep-mv button:disabled{opacity:.35;cursor:default}
 .dn{font-size:13px;background:var(--acs);border-radius:10px;padding:8px 12px;margin:8px 0}.dn a{color:var(--act);cursor:pointer;font-weight:600}
 .cmp{display:flex;flex-direction:column;max-height:calc(90vh - 44px)}.mod>div:has(.cmp){max-width:520px}
 .cmp-h{display:flex;align-items:center;justify-content:center;position:relative;padding:2px 0 14px;border-bottom:1px solid var(--bd)}.cmp-h b{font-size:20px}
@@ -554,6 +557,7 @@ const pickMnp=i=>{const it=MNP.items[i],el=MNP.el;if(!it||!el)return closeMnp();
  if(el.id==='cap'){DR.cap=el.value;autoGrow(el);saveDraft()}
  else if(el.id==='dstx'){A.dsTxtIn(el);closeMnp()}
  else if(el.id==='dc'){DS.cap=el.value}
+ else if(el.id==='ep-cap'&&EP){EP.cap=el.value}
  closeMnp()};
 const mnpKey=(e,el)=>{if(!MNP.items.length||MNP.el!==el)return false;
  if(e.key==='ArrowDown'){e.preventDefault();MNP.idx=(MNP.idx+1)%MNP.items.length;mnpRender();return true}
@@ -598,7 +602,7 @@ let GZ=null,CS={},meT=0;
 const subC=id=>{if(CS[id])return;CS[id]=1;onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('at')),s=>{C[id]=s.docs.map(d=>d.data());need(C[id].map(c=>c.uid));draw()})};
 const gPanel=()=>{const z=GZ;if(!z||!z.pid)return '';const p=findP(z.pid);if(!p)return '<div class="gph">Bài viết không còn tồn tại</div>';if(au)subC(p.id);
  const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,cs=C[p.id]||[];
- return `<div class="gph">${av(u,40)}<div style="flex:1;min-width:0"><b onclick="closeZ();nav('u/${p.uid}')">${E(u.name)}</b> ${bdg(u.plan)}${au&&au.uid!==p.uid&&!FOL.has(p.uid)?`<span class="fb2" style="margin-left:8px" onclick="toggleF('${p.uid}')">Quan tâm</span>`:''}<small>${ago(p.at)}</small></div>${au&&au.uid!==p.uid?`<span class="ib" title="Nhắn tin" onclick="closeZ();dm('${p.uid}')">${AI.send}</span>`:''}<button class="ib gcl" title="Đóng" onclick="gSheet(0)">✕</button></div>
+ return `<div class="gph">${av(u,40)}<div style="flex:1;min-width:0"><b onclick="closeZ();nav('u/${p.uid}')">${E(u.name)}</b> ${bdg(u.plan)}${au&&au.uid!==p.uid&&!FOL.has(p.uid)?`<span class="fb2" style="margin-left:8px" onclick="toggleF('${p.uid}')">Quan tâm</span>`:''}<small>${ago(p.at)}${p.editedAt?' · Đã chỉnh sửa':''}</small></div>${au&&au.uid===p.uid?`<span class="ib" title="Chỉnh sửa bài viết" onclick="closeZ();editPost('${p.id}')">${AI.edit}</span>`:''}${au&&au.uid!==p.uid?`<span class="ib" title="Nhắn tin" onclick="closeZ();dm('${p.uid}')">${AI.send}</span>`:''}<button class="ib gcl" title="Đóng" onclick="gSheet(0)">✕</button></div>
  ${p.cap?`<div class="gcap">${linkMentions(p.cap)}</div>`:''}${pmeta(p)?`<div style="padding:0 16px 10px">${pmeta(p)}</div>`:''}
  <div class="gst"><span>${n?`<span style="color:#C94865;display:inline-flex;vertical-align:-3px">${AI.heartS}</span> ${n}`:''}</span><span>${cs.length?cs.length+' bình luận':''}</span></div>
  <div class="gac"><button class="${liked?'on':''}" onclick="like('${p.id}')">${AI.heart(liked)} Thích</button><button onclick="document.getElementById('gci').focus()">${AI.cm} Bình luận</button><button onclick="share('${p.id}')">${AI.share} Chia sẻ</button></div>
@@ -834,7 +838,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CFMR){e.stopImmedia
 const BRAND=`<span class="brand" onclick="go('home')" role="link" aria-label="FOHU – Trang chủ"><img src="/fohu-logo-sm.png" alt="" width="40" height="32"><b>FOHU</b></span>`;
 // ----- Soạn bài: ảnh/video được tải lên ngay khi chọn; bản nháp được giữ lại nếu lỡ đóng hộp -----
 function newDR(){return {cap:'',items:[],feel:null,loc:'',locAddr:'',locId:''}}
-let DR=newDR(),DRU='',CMP=false,ruT=0,uid0=0,CV='main',emoOpen=false,LROWS=[],USLINE='',UDG=null,UG_DRAGGED=0;
+let DR=newDR(),DRU='',CMP=false,ruT=0,uid0=0,CV='main',emoOpen=false,LROWS=[],USLINE='',UDG=null,UG_DRAGGED=0,EP=null;
 const dk=()=>'fohuDraft_'+(au&&au.uid);
 const saveDraft=()=>{try{const ok=DR.items.filter(x=>x.st==='ok').map(x=>({id:x.id,name:x.name,type:x.type,vid:x.vid,url:x.url,thumbUrl:x.thumbUrl}));if(!DR.cap.trim()&&!ok.length&&!DR.feel&&!DR.loc)localStorage.removeItem(dk());else localStorage[dk()]=JSON.stringify({cap:DR.cap,items:ok,feel:DR.feel||null,loc:DR.loc||'',locAddr:DR.locAddr||'',locId:DR.locId||''})}catch(e){}};
 const loadDraft=()=>{if(!au||DRU===au.uid)return;DRU=au.uid;DR=newDR();try{const d=JSON.parse(localStorage[dk()]||'null');if(d)DR={cap:d.cap||'',feel:d.feel||null,loc:d.loc||'',locAddr:d.locAddr||'',locId:d.locId||'',items:(d.items||[]).map(x=>({...x,st:'ok',pct:100,local:'',xhrs:[]}))}}catch(e){}};
@@ -913,7 +917,7 @@ const strip=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace
 const PLID=/^[A-Za-z0-9_-]{10,200}$/;
 const mapUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((p.loc||'')+(p.locAddr?', '+p.locAddr:''))+(PLID.test(p.locId||'')?'&query_place_id='+encodeURIComponent(p.locId):'');
 const mapLink=p=>`<a class="mp" href="${E(mapUrl(p))}" target="_blank" rel="noopener noreferrer" title="${E(p.locAddr||'Mở trên Google Maps')}" onclick="event.stopPropagation()">`;
-const pmeta=p=>(p.feel||p.loc)?`<div class="pmeta">${p.feel?`<span>${E(p.feel.e)} đang cảm thấy ${E(p.feel.t)}</span>`:''}${p.loc?`<span>${mapLink(p)}${AI.pin} ${E(p.loc)}</a></span>`:''}</div>`:'';
+const pmeta=p=>(p.feel||p.loc||p.editedAt)?`<div class="pmeta">${p.feel?`<span>${E(p.feel.e)} đang cảm thấy ${E(p.feel.t)}</span>`:''}${p.loc?`<span>${mapLink(p)}${AI.pin} ${E(p.loc)}</a></span>`:''}${p.editedAt?`<span>Đã chỉnh sửa</span>`:''}</div>`:'';
 const emoHtml=()=>emoOpen?`<div class="emo-pop">${EMO2.map(e=>`<span onclick="addEmo('${e}')">${e}</span>`).join('')}</div>`:'';
 const cmpMain=()=>{const n=DR.items.length,paid=me?.plan!=='free',first=(me.name||'bạn').split(' ').pop(),acc=paid?'image/*,video/mp4,video/webm,video/quicktime':'image/*';
  return `<div class="cmp-h"><b>Tạo bài viết</b><button class="cx" title="Đóng (bản nháp được giữ lại)" onclick="closeM()">✕</button></div>
@@ -993,6 +997,53 @@ const vtUseFrame=()=>{const v=$('#vtv'),er=$('#vter');if(er)er.textContent='';if
 const vtPickImg=async el=>{const f=el.files&&el.files[0];el.value='';if(!f)return;if(!f.type.startsWith('image/'))return toast('Hãy chọn tệp ảnh hợp lệ');
  const blob=await blobOf(f,1080,.85);if(!blob)return toast('Không đọc được ảnh này');
  if(CV==='thumb')A.cmpGo('main');vtApplyBlob(blob)};
+const epSync=()=>{if(!EP)return;const c=$('#ep-cap'),l=$('#ep-loc'),f=$('#ep-feel');if(c)EP.cap=c.value;if(l)EP.loc=l.value;if(f){const v=f.value;EP.feel=v!==''&&FEEL[Number(v)]?{e:FEEL[Number(v)][0],t:FEEL[Number(v)][1]}:null}};
+const epMoveImg=(i,d)=>{epSync();if(!EP)return;const j=i+d;if(j<0||j>=EP.imgs.length)return;const t=EP.imgs[i];EP.imgs[i]=EP.imgs[j];EP.imgs[j]=t;renderEditPost()};
+const epRmImg=i=>{epSync();if(!EP)return;if(EP.imgs.length<=1)return toast('Bài viết cần giữ lại ít nhất 1 ảnh');EP.imgs.splice(i,1);renderEditPost()};
+const epPickThumb=async el=>{const f=el.files&&el.files[0];el.value='';if(!f||!EP)return;if(!f.type.startsWith('image/'))return toast('Hãy chọn tệp ảnh hợp lệ');
+ const blob=await blobOf(f,1080,.85);if(!blob)return toast('Không đọc được ảnh này');
+ const cur=EP;cur.thSt='up';cur.thumbLocal=URL.createObjectURL(blob);renderEditPost();
+ try{const j=await api('/api/upload',{type:'image/jpeg',size:blob.size,kind:'thumb'});await putX(j.url,blob,'image/jpeg',()=>{});
+  if(EP!==cur){delKeys([j.publicUrl]);return}
+  if(cur.thumb&&cur.thumb!==cur.origThumb)delKeys([cur.thumb]);
+  cur.thumb=j.publicUrl;cur.thSt='ok';renderEditPost();toast('Đã tải ảnh bìa mới')}
+ catch(x){if(EP===cur){cur.thSt='err';toast('Không tải được ảnh bìa: '+((x&&x.code)||''));renderEditPost()}}};
+const renderEditPost=()=>{const el=$('#epm');if(!el||!EP)return;
+ const fIdx=EP.feel?FEEL.findIndex(([e,t])=>e===EP.feel.e&&t===EP.feel.t):-1;
+ let mediaHtml='';
+ if(EP.isVid){
+  const th=EP.thumbLocal||safe(EP.thumb);
+  mediaHtml=`<label>Ảnh bìa video (Thumbnail)</label><div class="ug n1"><div class="ui">${th?`<img src="${E(th)}" alt="">`:`<video src="${E(EP.video)}#t=0.1" muted playsinline preload="metadata"></video>`}<i class="vp">${AI.play2}</i>${EP.thSt==='up'?'<div class="pg">Đang tải ảnh bìa…</div>':''}</div></div>
+   <label class="btn g sm" style="margin-top:8px;width:100%;cursor:pointer"><input type="file" accept="image/*" hidden onchange="epPickThumb(this)">${EP.thSt==='up'?'Đang tải ảnh bìa…':'Đổi ảnh bìa video (Thumbnail)'}</label>`;
+ }else if(EP.imgs.length>1){
+  mediaHtml=`<label>Ảnh bài viết (${EP.imgs.length} ảnh · bấm mũi tên để đổi thứ tự)</label><div class="ug n${Math.min(EP.imgs.length,3)}">${EP.imgs.map((u,i)=>`<div class="ui"><img src="${E(u)}" alt=""><span class="ui-ord${i===0?' first':''}">${i===0?'1 · Bìa':i+1}</span><div class="ep-mv"><button type="button" title="Chuyển trái" onclick="epMoveImg(${i},-1)"${i===0?' disabled':''}>←</button><button type="button" title="Chuyển phải" onclick="epMoveImg(${i},1)"${i===EP.imgs.length-1?' disabled':''}>→</button></div><button type="button" class="x" title="Xóa ảnh này" onclick="epRmImg(${i})">✕</button></div>`).join('')}</div>`;
+ }
+ el.innerHTML=`<div class="cmp-h" style="margin-bottom:10px"><b>Chỉnh sửa bài viết</b><button class="cx" title="Đóng" onclick="closeM()">✕</button></div>
+  <label>Nội dung bài viết</label><textarea id="ep-cap" rows="4" maxlength="500" placeholder="Viết mô tả… (gõ @ để tag, # để gắn hashtag)" oninput="mnpInput(this);epSync()" onkeydown="mnpKey(event,this)">${E(EP.cap)}</textarea>
+  <label>Địa điểm</label><input id="ep-loc" maxlength="80" placeholder="Ví dụ: Hà Nội" value="${E(EP.loc)}" oninput="epSync()">
+  <label>Cảm xúc</label><select id="ep-feel" onchange="epSync()"><option value="">— Không chọn —</option>${FEEL.map(([e,t],i)=>`<option value="${i}"${i===fIdx?' selected':''}>${e} đang cảm thấy ${t}</option>`).join('')}</select>
+  ${mediaHtml}
+  <div class="err" id="er"></div>
+  <div class="cfa" style="margin-top:14px"><button class="btn g" onclick="closeM()">Hủy</button><button class="btn" id="epsb" onclick="saveEditPost()"${EP.thSt==='up'?' disabled':''}>Lưu thay đổi</button></div>`};
+const saveEditPost=async()=>{epSync();if(!EP||!au)return;const er=$('#er'),b=$('#epsb');if(er)er.textContent='';
+ if(EP.thSt==='up')return er&&(er.textContent='Đang tải ảnh bìa, vui lòng đợi một chút…');
+ const cap=(EP.cap||'').trim().slice(0,500),loc=(EP.loc||'').trim().slice(0,80);
+ if(me.plan==='free'&&(PHONE.test(cap)||ADDR.test(cap)))return er&&(er.textContent='Nội dung chứa số điện thoại/địa chỉ. Nâng cấp gói đối tác để đăng thông tin liên hệ.');
+ if(me.plan==='free'&&loc&&!VN.includes(loc)&&(PHONE.test(loc)||/(số\s?\d+|ngõ|ngách|hẻm|đường\s|phố\s)/i.test(loc)))return er&&(er.textContent='Địa điểm chứa số điện thoại/địa chỉ cụ thể. Hãy chọn tỉnh/thành hoặc nâng cấp gói đối tác.');
+ const tags=extractTags(cap),upd={cap,tags:tags.length?tags:deleteField(),feel:EP.feel||deleteField(),editedAt:serverTimestamp()};
+ if(loc){upd.loc=loc;if(loc!==EP.origLoc){upd.locAddr=deleteField();upd.locId=deleteField()}}else{upd.loc=deleteField();upd.locAddr=deleteField();upd.locId=deleteField()}
+ const imgChg=!EP.isVid&&EP.origImgs.length>0&&(EP.imgs.length!==EP.origImgs.length||EP.imgs.some((u,i)=>u!==EP.origImgs[i]));
+ if(imgChg){upd.imgs=[...EP.imgs];upd.img=EP.imgs[0];upd.extra=EP.imgs.length-1;if(EP.imgs[0]!==EP.origImgs[0])upd.thumb=EP.imgs[0]}
+ if(EP.isVid&&EP.thumb&&EP.thumb!==EP.origThumb)upd.thumb=EP.thumb;
+ if(b){b.disabled=true;b.textContent='Đang lưu…'}
+ try{await updateDoc(doc(db,'posts',EP.id),upd);
+  const del=[];
+  if(imgChg){EP.origImgs.forEach(u=>{if(!EP.imgs.includes(u))del.push(u)});if(!EP.imgs.includes(EP.origImgs[0])&&EP.origThumb)del.push(EP.origThumb)}
+  if(EP.isVid&&EP.thumb&&EP.thumb!==EP.origThumb&&EP.origThumb)del.push(EP.origThumb);
+  if(del.length)delKeys(del);
+  [...EP.oldTags,...tags].forEach(t=>delete TAG_P[t]);
+  EP=null;closeM();toast('Đã cập nhật bài viết');draw()}
+ catch(x){if(er)er.textContent=errMsg((x&&x.code)||'')+(x&&x.detail?' ['+x.detail+']':'');if(b){b.disabled=false;b.textContent='Lưu thay đổi'}}};
 const renderCmp=()=>{const c=$('#cmp');if(!c)return;c.innerHTML=CV==='feel'?cmpFeel():CV==='loc'?cmpLoc():CV==='thumb'?cmpThumb():cmpMain();
  if(CV==='main'){renderUpNow();autoGrow($('#cap'))}else if(CV==='loc'){const i=$('#lq');if(i)i.focus()}else if(CV==='thumb'){vtInit()}};
 const needLogin=()=>`<div class="box" style="text-align:center"><p style="margin:0 0 12px">Vui lòng đăng nhập để sử dụng tính năng này.</p><button class="btn" onclick="login()">Đăng nhập với Google</button></div>`;
@@ -1015,6 +1066,7 @@ const AI={heart:f=>sv('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 
  share:sv('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',24),
  send:sv('<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',24),
  trash:sv('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',22),
+ edit:sv('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',21),
  phone:sv('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',16),
  pin:sv('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',16),
  check:sv('<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',16),
@@ -1050,11 +1102,11 @@ const setTh=v=>{localStorage.th=v;draw()};
 const need=async ids=>{if(!au)return;const m=[...new Set(ids)].filter(i=>i&&!U[i]);await Promise.all(m.map(async i=>{const s=await getDoc(doc(db,'users',i));regUser(i,s.exists()?s.data():{name:'Người dùng',plan:'free'})}));if(m.length)draw()};
 const need_login=()=>{if(!au){login();return true}};
 const modal=h=>$('#modal').innerHTML=`<div class="mod" onclick="if(event.target===this&&!mlock())closeM()"><div>${h}</div></div>`;
-const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;ugEnd(true);stopAudio();closeMnp();$('#modal').innerHTML='';unPay()};
+const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(EP&&EP.thumb&&EP.thumb!==EP.origThumb)delKeys([EP.thumb]);EP=null;ugEnd(true);stopAudio();closeMnp();$('#modal').innerHTML='';unPay()};
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='08-12-2026.8';
+const APP_VER='08-12-2026.9';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1241,7 +1293,7 @@ function drawNow(){Z=[];const r=route().split('/')[0];seoMeta(r);
 function pin(p,o={}){const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null,own=au&&au.uid===p.uid;
  return `<div class="pin">${safe(p.img)?`<div class="pw"><img class="im" loading="lazy" decoding="async" alt="${E((p.cap||'').slice(0,100))||'Ảnh trên FOHU'}" src="${safe(p.thumb)||p.img}" style="cursor:zoom-in" onclick="zoomI(${zk(p.img,false,list,p.id)})">${list?`<span class="mb">${AI.multi} ${list.length}</span>`:''}</div>`:isV(p.video)?`<div class="pw"><video class="im" src="${E(p.video)}${safe(p.thumb)?'':'#t=0.1'}"${safe(p.thumb)?` poster="${p.thumb}" preload="none"`:' preload="metadata"'} muted playsinline style="cursor:pointer" onclick="zoomI(${zk(p.video,true,null,p.id)})"></video><span class="pl"><i>${AI.play2}</i></span></div>`:''}<div class="bd"><p>${linkMentions(p.cap)}</p>${pmeta(p)}
  ${o.noAuthor?'':`<div class="au" onclick="nav('u/${p.uid}')">${av(u,26)}<span class="an">${E(u.name)}</span>${bdg(u.plan)}${FOL.has(p.uid)?'<span class="fl">Đang quan tâm</span>':au&&!own?`<span class="fb2" onclick="event.stopPropagation();toggleF('${p.uid}')">+ Quan tâm</span>`:''}</div>`}
- <div class="act"><span class="${liked?'lk':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span title="Chia sẻ" onclick="share('${p.id}')">${AI.share}</span>${au&&!own?`<span title="Nhắn tin" onclick="dm('${p.uid}')">${AI.send}</span>`:''}${o.hl?`<span title="${o.pinned?'Bỏ ghim khỏi mục nổi bật':'Ghim vào mục nổi bật'}" style="${o.pinned?'color:#F5B94A':''}" onclick="hlt('${p.id}')">${AI.star(!!o.pinned)}</span>`:''}<span class="sp"></span>${own?`<span title="Xóa bài" onclick="del('${p.id}')">${AI.trash}</span>`:''}</div>${n?`<div class="lc">${n} lượt thích</div>`:''}
+ <div class="act"><span class="${liked?'lk':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span title="Chia sẻ" onclick="share('${p.id}')">${AI.share}</span>${au&&!own?`<span title="Nhắn tin" onclick="dm('${p.uid}')">${AI.send}</span>`:''}${o.hl?`<span title="${o.pinned?'Bỏ ghim khỏi mục nổi bật':'Ghim vào mục nổi bật'}" style="${o.pinned?'color:#F5B94A':''}" onclick="hlt('${p.id}')">${AI.star(!!o.pinned)}</span>`:''}<span class="sp"></span>${own?`<span title="Chỉnh sửa bài viết" onclick="editPost('${p.id}')">${AI.edit}</span><span title="Xóa bài" onclick="del('${p.id}')">${AI.trash}</span>`:''}</div>${n?`<div class="lc">${n} lượt thích</div>`:''}
  ${open[p.id]?`<div class="cm">${(C[p.id]||[]).map(c=>`<div><b>${E(U[c.uid]?.name||'')}</b>: ${linkMentions(c.t)}</div>`).join('')}<input placeholder="Viết bình luận… (@ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){cmt('${p.id}',this)}"></div>`:''}</div></div>`}
 const tagBar=(active='')=>{const ts=collectTags().slice(0,12);if(!ts.length)return '';
  return `<div class="tag-bar">${ts.map(t=>`<button type="button" class="tag-chip${t.k===active?' on':''}" onclick="openTag('${E(t.label)}')">#${E(t.label)} <small>${t.n}</small></button>`).join('')}</div>`};
@@ -1553,6 +1605,9 @@ const A={login,go,closeM,draw,
    delKeys(it.slice(1).filter(x=>!x.vid).map(x=>x.thumbUrl));   // ảnh thu nhỏ của các ảnh sau không dùng đến
    DR=newDR();saveDraft();closeM();toast('Đã đăng bài')}
   catch(x){e.textContent=errMsg(x.code)+(x.detail?' ['+x.detail+']':'');delete b.dataset.busy;renderUpNow()}},
+ editPost:id=>{const p=findP(id);if(!au||!p||p.uid!==au.uid)return;
+  EP={id:p.id,cap:p.cap||'',loc:p.loc||'',origLoc:p.loc||'',locAddr:p.locAddr||'',locId:p.locId||'',feel:p.feel?{e:p.feel.e,t:p.feel.t}:null,isVid:!!p.video,video:p.video||'',imgs:Array.isArray(p.imgs)&&p.imgs.length?[...p.imgs]:(p.img?[p.img]:[]),origImgs:Array.isArray(p.imgs)&&p.imgs.length?[...p.imgs]:(p.img?[p.img]:[]),thumb:p.thumb||'',origThumb:p.thumb||'',thumbLocal:'',thSt:'',oldTags:extractTags(p.cap||'')};
+  modal('<div id="epm"></div>');renderEditPost()},
  editP:()=>{const pr=me.plan!=='free',m=me;modal(`<h3>Chỉnh sửa hồ sơ</h3><label>Ảnh đại diện</label>${fp('a','image/*','Chọn ảnh đại diện')}<label>Ảnh bìa</label>${fp('cv','image/*','Chọn ảnh bìa')}
   <label>Tên hiển thị</label><input id="nm" value="${E(m.name)}"><label>Tên người dùng</label><label class="un-in"><span>@</span><input id="un" placeholder="tennguoidung" value="${E((m.username||'').replace(/^@+/,''))}" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="cleanUn(this)"></label>
   <label>Giới thiệu (Bio) <span id="bioc" style="float:right">${(m.bio||'').length}/200</span></label><textarea id="bio" rows="3" maxlength="200" placeholder="Giới thiệu ngắn về bạn, phong cách hoặc dịch vụ (hỗ trợ #hashtag, @username)…" oninput="bioCnt(this)">${E(m.bio)}</textarea>
@@ -1851,7 +1906,7 @@ const A={login,go,closeM,draw,
   const c=chats.find(x=>x.id===cid),other=c&&c.members.find(m=>m!==au.uid);
   if(other)pushNotify('inbox',[other],me?.name||'Tin nhắn mới',t.slice(0,120),'/inbox','chat_'+cid);
   notifyMentions(t,{source:'inbox',snippet:t,url:'/inbox',skipUid:other})}};
-Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
+Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt,epSync,epMoveImg,epRmImg,epPickThumb,saveEditPost});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(r=>{r.addEventListener('updatefound',()=>checkUpdate(true))}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate(true))}
 try{const u0=new URL(location.href);if(u0.searchParams.has('_v')){u0.searchParams.delete('_v');history.replaceState(null,'',u0.pathname+(u0.search||'')+(u0.hash||''))}
  if(localStorage.fohuLastVer&&localStorage.fohuLastVer!==APP_VER)setTimeout(()=>toast('FOHU đã cập nhật lên phiên bản mới nhất!'),900);
