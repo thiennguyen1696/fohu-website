@@ -23,14 +23,16 @@ service cloud.firestore {
                     && request.resource.data.kyc == resource.data.kyc
                     && request.resource.data.get('applied',0) == resource.data.get('applied',0)
                     && request.resource.data.get('appliedM',0) == resource.data.get('appliedM',0)
-                    // Ngày hết hạn gói chỉ máy chủ được sửa (webhook thanh toán / cron)
+                    // Ngày hết hạn gói và ngày nhắc gia hạn chỉ máy chủ được sửa (thanh toán / cron)
                     && request.resource.data.get('planUntil',null) == resource.data.get('planUntil',null)
+                    && request.resource.data.get('lastRenewNotifDay',null) == resource.data.get('lastRenewNotifDay',null)
                     && request.resource.data.get('skills', []).size() <= 3)
                 // Nhận đơn: bộ đếm theo tháng. Cùng tháng thì +1 (Standard < 5); sang tháng mới thì đặt lại về 1.
                 || (signed() && request.auth.uid == u
                     && request.resource.data.plan == resource.data.plan && request.resource.data.kyc == resource.data.kyc
                     && request.resource.data.get('appliedM',0) == mIdx()
                     && request.resource.data.get('planUntil',null) == resource.data.get('planUntil',null)
+                    && request.resource.data.get('lastRenewNotifDay',null) == resource.data.get('lastRenewNotifDay',null)
                     && ((resource.data.get('appliedM',0) == mIdx()
                           && request.resource.data.get('applied',0) == resource.data.get('applied',0) + 1
                           && (resource.data.plan == 'premium' || (resource.data.plan == 'standard' && resource.data.get('applied',0) < 5)))
@@ -39,12 +41,6 @@ service cloud.firestore {
                 // Nâng cấp hồ sơ cũ lên cấu trúc mới (chỉ 1 lần)
                 || (signed() && request.auth.uid == u && !('plan' in resource.data)
                     && request.resource.data.plan == 'free' && request.resource.data.kyc == false)
-                // Người dùng tự hủy gói trả phí về gói Free
-                || (signed() && request.auth.uid == u
-                    && resource.data.plan != 'free'
-                    && request.resource.data.plan == 'free'
-                    && !('planUntil' in request.resource.data)
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'planUntil']))
                 || admin();
     }
 

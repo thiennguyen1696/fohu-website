@@ -6,6 +6,7 @@ const { PutObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require
 const crypto = require('crypto');
 const { activate } = require('./_pay');
 const { sendPush } = require('./_push');
+const { syncPlanMedia } = require('./_planMedia');
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
@@ -343,18 +344,20 @@ module.exports = async (req, res) => {
       const ts = admin.firestore.FieldValue.serverTimestamp(), del = admin.firestore.FieldValue.delete();
       const untilMs = (targetPlan !== 'free' && days > 0) ? Date.now() + days * DAY : 0;
       const upd = targetPlan === 'free'
-        ? { plan: 'free', planUntil: del }
-        : { plan: targetPlan, planUntil: untilMs ? admin.firestore.Timestamp.fromMillis(untilMs) : del, planGrantedBy: a.email, planGrantedAt: ts };
-      const b = db.batch();
-      b.update(uref, upd);
-      b.set(db.collection(`users/${id}/notifs`).doc(), { type: 'plan', plan: targetPlan, days: targetPlan === 'free' ? 0 : days, byAdmin: true, read: false, at: ts });
-      await b.commit();
+        ? { plan: 'free', planUntil: del, lastRenewNotifDay: del }
+        : { plan: targetPlan, planUntil: untilMs ? admin.firestore.Timestamp.fromMillis(untilMs) : del, planGrantedBy: a.email, planGrantedAt: ts, lastRenewNotifDay: del };
+      await uref.update(upd);
+      const media = await syncPlanMedia(db, admin, id, targetPlan).catch(() => ({ hidden: 0, restored: 0, totalHidden: 0, totalVisible: 0 }));
+      const notifData = { type: 'plan', plan: targetPlan, days: targetPlan === 'free' ? 0 : days, byAdmin: true, read: false, at: ts };
+      if (targetPlan === 'free' && media.totalHidden > 0) notifData.hiddenCount = media.totalHidden;
+      if (media.restored > 0) notifData.restoredCount = media.restored;
+      await db.collection(`users/${id}/notifs`).add(notifData);
       const label = targetPlan === 'premium' ? 'Premium' : targetPlan === 'standard' ? 'Standard' : 'Free';
       const pushBody = targetPlan === 'free'
-        ? 'Tài khoản của bạn đã được chuyển về gói Free.'
-        : `Quản trị viên đã kích hoạt gói ${label} cho bạn${days > 0 ? ` (${days} ngày)` : ' (không thời hạn)'}.`;
+        ? (media.totalHidden > 0 ? `Tài khoản của bạn đã được chuyển về gói Free (${media.totalHidden} bài viết/media ngoài phạm vi Free đã được tạm ẩn).` : 'Tài khoản của bạn đã được chuyển về gói Free.')
+        : `Quản trị viên đã kích hoạt gói ${label} cho bạn${days > 0 ? ` (${days} ngày)` : ' (không thời hạn)'}.${media.restored > 0 ? ` Đã tự động mở lại ${media.restored} bài viết/media.` : ''}`;
       sendPush(db, admin, { uids: [id], type: 'plan', title: 'FOHU – Cập nhật gói thành viên', body: pushBody, url: '/partner', tag: 'plan_' + id }).catch(() => {});
-      return res.status(200).json({ ok: true, plan: targetPlan, planUntil: untilMs });
+      return res.status(200).json({ ok: true, plan: targetPlan, planUntil: untilMs, media });
     }
 
     if (action === 'ticketDone') {

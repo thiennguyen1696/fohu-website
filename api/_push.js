@@ -13,6 +13,8 @@ const PREF_KEY = {
   follow: 'social',
   system: 'system',
   plan: 'system',
+  plan_remind: 'system',
+  plan_expired: 'system',
   kyc: 'system',
 };
 

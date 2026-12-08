@@ -40,10 +40,10 @@ async function countPosts(a, onlyVideo, ym) {
     body: JSON.stringify({ structuredQuery: {
       from: [{ collectionId: 'posts' }],
       where: filters.length > 1 ? { compositeFilter: { op: 'AND', filters } } : filters[0],
-      select: { fields: [{ fieldPath: 'extra' }] }, limit: 1000 } }),
+      select: { fields: [{ fieldPath: 'extra' }, { fieldPath: 'hiddenByPlan' }] }, limit: 1000 } }),
   });
   if (!r.ok) throw new Error('count-failed');
-  const docs = (await r.json()).filter((d) => d.document);
+  const docs = (await r.json()).filter((d) => d.document && d.document.fields?.hiddenByPlan?.booleanValue !== true);
   const x = docs.reduce((s, d) => { const v = d.document.fields && d.document.fields.extra; return s + Number((v && (v.integerValue ?? v.doubleValue)) || 0); }, 0);
   return { n: docs.length, x };
 }

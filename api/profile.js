@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     const [f1, f2, pSnap, rSnap] = await Promise.all([
       db.collection('follows').where('to', '==', uid).count().get().catch(() => null),
       db.collection('follows').where('from', '==', uid).count().get().catch(() => null),
-      db.collection('posts').where('uid', '==', uid).limit(60).get().catch(() => null),
+      db.collection('posts').where('uid', '==', uid).limit(150).get().catch(() => null),
       db.collection('reviews').where('to', '==', uid).limit(50).get().catch(() => null),
     ]);
 
@@ -52,7 +52,7 @@ module.exports = async (req, res) => {
       g: f2 ? f2.data().count : 0,
     };
 
-    const posts = (pSnap ? pSnap.docs : []).map((d) => {
+    const posts = (pSnap ? pSnap.docs : []).filter((d) => (d.data() || {}).hiddenByPlan !== true).map((d) => {
       const p = d.data() || {};
       return {
         id: d.id, uid: p.uid, cap: p.cap || '',

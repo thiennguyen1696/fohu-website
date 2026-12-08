@@ -525,7 +525,7 @@ const safeTag=s=>String(s||'').replace(/^#+/,'').replace(/[^\p{L}\p{N}_]/gu,'').
 const normTag=t=>strip(safeTag(t)).replace(/[^a-z0-9_]/g,'').slice(0,40);
 const rawTags=t=>{const out=[];let m;const re=new RegExp(TAG_RE.source,'gu');while((m=re.exec(String(t||'')))!==null){const k=normTag(m[2]);if(k)out.push({k,label:m[2]});if(out.length>=15)break}return out};
 const extractTags=t=>[...new Set(rawTags(t).map(x=>x.k))];
-const allKnownPosts=()=>{const m={};[...PF,...P,...Object.values(PM),...Object.values(TAG_P).flat()].forEach(p=>{if(p&&p.id)m[p.id]=p});return Object.values(m)};
+const allKnownPosts=()=>{const m={};[...PF,...P,...Object.values(PM),...Object.values(TAG_P).flat()].forEach(p=>{if(p&&p.id&&!p.hiddenByPlan)m[p.id]=p});return Object.values(m)};
 const postHasTag=(p,slug)=>{if(!p||!slug)return false;if(Array.isArray(p.tags)&&p.tags.includes(slug))return true;return extractTags(p.cap||'').includes(slug)};
 const collectTags=()=>{const by={};allKnownPosts().forEach(p=>{const seen=new Set();rawTags(p.cap||'').forEach(({k,label})=>{if(seen.has(k))return;seen.add(k);if(!by[k])by[k]={k,label,n:0};by[k].n++});(Array.isArray(p.tags)?p.tags:[]).forEach(k=>{if(!k||seen.has(k))return;seen.add(k);if(!by[k])by[k]={k,label:k,n:0};by[k].n++})});return Object.values(by).sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k))};
 const loadTagPosts=slug=>{if(!slug||TAG_P[slug]!==undefined||TAG_L[slug])return;TAG_L[slug]=1;getDocs(query(collection(db,'posts'),where('tags','array-contains',slug),limit(60))).then(s=>{const list=s.docs.map(d=>({id:d.id,...d.data()}));list.forEach(p=>PM[p.id]=p);TAG_P[slug]=list;TAG_L[slug]=0;need(list.map(p=>p.uid));draw()}).catch(()=>{TAG_P[slug]=[];TAG_L[slug]=0;draw()})};
@@ -672,7 +672,7 @@ const dmPanel=r=>{const u=me||{};
   <div class="dmi" onclick="dmGo('out')">${AI.logout}<span>Đăng xuất</span></div>`};
 const closeSearch=()=>{const p=$('#srp');if(p){p.classList.remove('open');p.innerHTML=''}};
 const clrSearch=()=>{SQ='';const i=$('#gsearch'),c=$('#gsc');if(i){i.value='';i.focus()}if(c)c.hidden=true;closeSearch()};
-const goSearchPost=id=>{closeSearch();const p=findP(id);if(!p)return;const list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null;const idx=zk(safe(p.img)||p.video,!!p.video,list,p.id);zoomI(idx)};
+const goSearchPost=id=>{closeSearch();const p=findP(id);if(!p||p.hiddenByPlan)return;const list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null;const idx=zk(safe(p.img)||p.video,!!p.video,list,p.id);zoomI(idx)};
 const goSearchOrder=()=>{closeSearch();go('orders')};
 const searchEnter=()=>{const q=SQ.trim();if(!q.startsWith('#'))return;const clean=safeTag(q);if(normTag(clean))openTag(clean)};
 const renderSearch=()=>{const p=$('#srp');if(!p)return;const q=SQ.trim();if(!q){closeSearch();return}
@@ -784,11 +784,13 @@ const svShow=()=>{clearTimeout(svT);stopAudio();const G=SV&&SV.g[SV.gi];if(!G){c
 const svGo=d=>{stopAudio();if(!SV)return;const G=SV.g[SV.gi];if(d>0){if(SV.i<G.items.length-1)SV.i++;else{SV.gi++;SV.i=0}}else{if(SV.i>0)SV.i--;else if(SV.gi>0){SV.gi--;SV.i=0}}svShow()};
 const skLim=el=>{if(document.querySelectorAll('#sl input:checked').length>3){el.checked=false;toast('Chỉ chọn tối đa 3 chuyên môn')}};
 const closeSV=()=>{clearTimeout(svT);stopAudio();SV=null;$('#sv').innerHTML='';draw()};
-const renewInfo=()=>{if(!me||!me.planUntil||me.plan==='free')return null;const ms=me.planUntil.toMillis?me.planUntil.toMillis():+me.planUntil,d=(ms-Date.now())/864e5;if(!(d>0&&d<=3))return null;return {plan:me.plan,days:Math.ceil(d),key:String(ms)}};
+const vnDay=(ms=Date.now())=>new Date(ms+7*3600e3).toISOString().slice(0,10);
+const renewInfo=()=>{if(!me||!me.planUntil||me.plan==='free')return null;const ms=me.planUntil.toMillis?me.planUntil.toMillis():+me.planUntil,d=(ms-Date.now())/864e5;if(!(d>0&&d<=7))return null;const day=vnDay();return {plan:me.plan,days:Math.max(1,Math.ceil(d)),day,key:day+'_'+ms}};
+const hasTodayRenewNotif=()=>{const td=vnDay();return N.some(n=>n.type==='plan_remind'&&(n.id==='renew_'+td||n.day===td))};
 const renewActive=()=>{const r=renewInfo();if(!r)return null;let x='';try{x=localStorage.rn}catch(e){}return x===r.key?null:r};
-const renewTxt=r=>`Gói <b>${PL[r.plan]}</b> của bạn ${r.days<=1?'sắp hết hạn trong hôm nay':'còn '+r.days+' ngày'}. Gia hạn ngay để không mất quyền lợi.`;
+const renewTxt=r=>`Gói <b>${PL[r.plan]}</b> của bạn ${r.days<=1?'sắp hết hạn trong hôm nay':'còn '+r.days+' ngày'}. Gia hạn ngay để không bị tạm ẩn ảnh/video ngoài phạm vi Free.`;
 const renewBanner=()=>{const r=renewActive();return r?`<div class="rn"><span>${renewTxt(r)}</span><span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn" onclick="renewGo()">Gia hạn ngay</button><button class="ib" title="Để sau" onclick="renewClose()">✕</button></span></div>`:''};
-const renewItem=()=>{const r=renewActive();return r?`<div class="ni" onclick="renewGo()"><img class="av" width="44" height="44" src="/fohu-icon.png"><div class="t">${renewTxt(r)}<div class="tm">Nhắc gia hạn</div></div><span class="dt"></span></div>`:''};
+const renewItem=()=>{if(hasTodayRenewNotif())return '';const r=renewActive();return r?`<div class="ni" onclick="renewGo()"><img class="av" width="44" height="44" src="/fohu-icon.png"><div class="t">${renewTxt(r)}<div class="tm">Nhắc gia hạn hôm nay</div></div><span class="dt"></span></div>`:''};
 const STAR='<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
 const stars=(n,z=16)=>[1,2,3,4,5].map(i=>`<span style="color:${i<=Math.round(n)?'#F5B94A':'var(--bd)'};display:inline-flex">${sv(STAR,z,i<=Math.round(n)?'currentColor':'none')}</span>`).join('');
 const RV_CRITS=[
@@ -821,7 +823,7 @@ const loadPubProfile=(key,params)=>{if(PUB_P[key]!==undefined||PUB_L[key])return
  }).catch(()=>{PUB_P[key]=null;PUB_L[key]=0;draw()})};
 const loadRV=uid=>{if(RV[uid]!==undefined||RVL[uid])return;RVL[uid]=1;getDocs(query(collection(db,'reviews'),where('to','==',uid),limit(100))).then(s=>{RV[uid]=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tms(b.at)-tms(a.at));need(RV[uid].map(r=>r.from));RVL[uid]=0;draw()}).catch(()=>{RV[uid]=[];RVL[uid]=0;draw()})};
 const loadFC=(uid,force)=>{if(FC[uid]&&!force)return;FC[uid]=FC[uid]||{f:0,g:0};Promise.all([getCountFromServer(query(collection(db,'follows'),where('to','==',uid))),getCountFromServer(query(collection(db,'follows'),where('from','==',uid)))]).then(([a,b])=>{FC[uid]={f:a.data().count,g:b.data().count};draw()}).catch(()=>{})};
-const feedList=()=>{const m={};[...PF,...P].forEach(p=>m[p.id]=p);return Object.values(m).sort((a,b)=>((FOL.has(b.uid)?1:0)-(FOL.has(a.uid)?1:0))||(tms(b.at)-tms(a.at)))};  // bài của người được quan tâm lên trước
+const feedList=()=>{const m={};[...PF,...P].forEach(p=>{if(p&&p.id&&!p.hiddenByPlan)m[p.id]=p});return Object.values(m).sort((a,b)=>((FOL.has(b.uid)?1:0)-(FOL.has(a.uid)?1:0))||(tms(b.at)-tms(a.at)))};  // bài của người được quan tâm lên trước
 const allO=()=>{const m={};[...O,...(OH||[])].forEach(o=>m[o.id]=o);return Object.values(m)};
 const loadHist=async()=>{if(OH!==null||HLOAD)return;HLOAD=1;try{const [a,b,c]=await Promise.all([getDocs(query(collection(db,'orders'),where('uid','==',au.uid),limit(100))),getDocs(query(collection(db,'orders'),where('partner','==',au.uid),limit(100))),getDocs(query(collection(db,'reviews'),where('from','==',au.uid),limit(300)))]);
  const m={};[...a.docs,...b.docs].forEach(d=>m[d.id]={id:d.id,...d.data()});OH=Object.values(m).filter(o=>o.status==='closed').sort((x,y)=>tms(y.closedAt)-tms(x.closedAt));MYRV={};c.docs.forEach(d=>{const r=d.data();MYRV[r.order]=r.stars});need(OH.flatMap(o=>[o.uid,o.partner].filter(Boolean)))}catch(x){OH=[];toast('Lỗi tải lịch sử: '+x.code)}HLOAD=0;draw()};
@@ -1095,13 +1097,13 @@ const AI={heart:f=>sv('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 
  mute:sv('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',20),
  qr:sv('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14h1"/>',18)};
 const unrOf=c=>au&&c.lastFrom&&c.lastFrom!==au.uid&&(c.lastAt?c.lastAt.toMillis():0)>(c.seen&&c.seen[au.uid]&&c.seen[au.uid].toMillis?c.seen[au.uid].toMillis():0);
-const unrChats=()=>chats.filter(unrOf).length,unrN=()=>N.filter(n=>!n.read).length+(renewActive()?1:0);
+const unrChats=()=>chats.filter(unrOf).length,unrN=()=>N.filter(n=>!n.read).length+(renewActive()&&!hasTodayRenewNotif()?1:0);
 const markSeen=()=>{if(!au||!cid||route().split('/')[0]!=='inbox')return;const c=chats.find(x=>x.id===cid);if(c&&unrOf(c)){const k=cid+(c.lastAt?c.lastAt.toMillis():0);if(seenT[k])return;seenT[k]=1;updateDoc(doc(db,'chats',cid),{['seen.'+au.uid]:serverTimestamp()}).catch(()=>{})}};
-const nText=n=>{if(n.type==='system')return `${n.title?`<b>${E(n.title)}:</b> `:''}${E(n.text||'')}`;if(n.type==='kyc')return n.ok?'Hồ sơ xác minh của bạn đã được duyệt.':`Hồ sơ xác minh chưa đạt: ${E(n.text||'')}. Bạn có thể gửi lại.`;if(n.type==='plan'){if(n.plan==='free')return 'Tài khoản của bạn đã được chuyển về gói <b>Free</b>.';return `Gói <b>${PL[n.plan]||''}</b> của bạn đã được kích hoạt${n.byAdmin?(n.days?` (${n.days} ngày)`:' (không thời hạn)'):''}. Cảm ơn bạn!`}const nm=`<b>${E((U[n.from]||{}).name||'Ai đó')}</b>`;if(n.type==='mention'){const src=n.source==='comment'?'bình luận':n.source==='daily'?'Daily':n.source==='inbox'?'tin nhắn':'bài viết';return `${nm} đã nhắc đến bạn trong ${src}${n.text?`: “${E(n.text)}”`:''}`}if(n.type==='order_area')return `Đơn hàng mới tại <b>${E(n.province||'khu vực của bạn')}</b>: ${E(n.text||'Cần tìm đối tác')}`;if(n.type==='follow')return `${nm} đã quan tâm bạn`;if(n.type==='closed')return `${nm} đã đóng đơn hàng. Bạn có thể đánh giá khách hàng trong Lịch sử đơn hàng`;if(n.type==='review')return `${nm} đã đánh giá bạn ${fmtStar(n.stars)} sao`;return n.type==='like'?`${nm} đã thích bài viết của bạn`:n.type==='comment'?`${nm} đã bình luận: “${E(n.text||'')}”`:n.type==='apply'?`${nm} đã ứng tuyển đơn hàng của bạn`:`${nm} (đối tác) đã xem thông tin đơn hàng của bạn`};
-function notifPanel(){const L=nTab==='unread'?N.filter(n=>!n.read):N;
+const nText=n=>{if(n.type==='system')return `${n.title?`<b>${E(n.title)}:</b> `:''}${E(n.text||'')}`;if(n.type==='kyc')return n.ok?'Hồ sơ xác minh của bạn đã được duyệt.':`Hồ sơ xác minh chưa đạt: ${E(n.text||'')}. Bạn có thể gửi lại.`;if(n.type==='plan_remind')return `Gói <b>${PL[n.plan]||''}</b> của bạn ${Number(n.daysLeft)<=1?'sắp hết hạn trong hôm nay':'còn '+Number(n.daysLeft)+' ngày nữa sẽ hết hạn'}. Gia hạn ngay để không bị tạm ẩn ảnh/video ngoài phạm vi Free.`;if(n.type==='plan_expired')return `Gói <b>${PL[n.plan]||''}</b> đã hết hạn.${n.hiddenCount?` ${n.hiddenCount} bài viết/media ngoài phạm vi Free đã được tạm ẩn và sẽ tự động mở lại khi bạn gia hạn.`:''}`;if(n.type==='plan'){if(n.plan==='free')return 'Tài khoản của bạn đã được chuyển về gói <b>Free</b>.'+(n.hiddenCount?` ${n.hiddenCount} bài viết/media ngoài phạm vi Free đã được tạm ẩn.`:'');return `Gói <b>${PL[n.plan]||''}</b> của bạn đã được kích hoạt${n.byAdmin?(n.days?` (${n.days} ngày)`:' (không thời hạn)'):''}.`+(n.restoredCount?` Đã tự động mở lại ${n.restoredCount} bài viết/media.`:' Cảm ơn bạn!')}const nm=`<b>${E((U[n.from]||{}).name||'Ai đó')}</b>`;if(n.type==='mention'){const src=n.source==='comment'?'bình luận':n.source==='daily'?'Daily':n.source==='inbox'?'tin nhắn':'bài viết';return `${nm} đã nhắc đến bạn trong ${src}${n.text?`: “${E(n.text)}”`:''}`}if(n.type==='order_area')return `Đơn hàng mới tại <b>${E(n.province||'khu vực của bạn')}</b>: ${E(n.text||'Cần tìm đối tác')}`;if(n.type==='follow')return `${nm} đã quan tâm bạn`;if(n.type==='closed')return `${nm} đã đóng đơn hàng. Bạn có thể đánh giá khách hàng trong Lịch sử đơn hàng`;if(n.type==='review')return `${nm} đã đánh giá bạn ${fmtStar(n.stars)} sao`;return n.type==='like'?`${nm} đã thích bài viết của bạn`:n.type==='comment'?`${nm} đã bình luận: “${E(n.text||'')}”`:n.type==='apply'?`${nm} đã ứng tuyển đơn hàng của bạn`:`${nm} (đối tác) đã xem thông tin đơn hàng của bạn`};
+function notifPanel(){const L=nTab==='unread'?N.filter(n=>!n.read):N,ri=renewItem();
  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 14px 6px"><b style="font-size:20px">Thông báo</b><a style="color:var(--act);font-size:13px;cursor:pointer" onclick="readAll()">Đánh dấu tất cả đã đọc</a></div>
  <div class="seg" style="margin:4px 14px 8px"><button class="${nTab==='all'?'on':''}" onclick="setNT('all')">Tất cả</button><button class="${nTab==='unread'?'on':''}" onclick="setNT('unread')">Chưa đọc</button></div>
- ${renewItem()}${L.map(n=>`<div class="ni" onclick="notifGo('${n.id}')">${['plan','kyc','system','order_area'].includes(n.type)?'<img class="av" width="44" height="44" src="/fohu-icon.png">':av(U[n.from],44)}<div class="t">${nText(n)}<div class="tm" style="${n.read?'color:var(--mu)':''}">${ago(n.at)}</div></div>${n.read?'':'<span class="dt"></span>'}</div>`).join('')||'<p style="color:var(--mu);text-align:center;padding:24px 0;margin:0;font-size:14px">Chưa có thông báo nào.</p>'}`}
+ ${(ri||L.length)?ri+L.map(n=>`<div class="ni" onclick="notifGo('${n.id}')">${['plan','plan_remind','plan_expired','kyc','system','order_area'].includes(n.type)?'<img class="av" width="44" height="44" src="/fohu-icon.png">':av(U[n.from],44)}<div class="t">${nText(n)}<div class="tm" style="${n.read?'color:var(--mu)':''}">${ago(n.at)}</div></div>${n.read?'':'<span class="dt"></span>'}</div>`).join(''):'<p style="color:var(--mu);text-align:center;padding:24px 0;margin:0;font-size:14px">Chưa có thông báo nào.</p>'}`}
 const setTh=v=>{localStorage.th=v;draw()};
 const need=async ids=>{if(!au)return;const m=[...new Set(ids)].filter(i=>i&&!U[i]);await Promise.all(m.map(async i=>{const s=await getDoc(doc(db,'users',i));regUser(i,s.exists()?s.data():{name:'Người dùng',plan:'free'})}));if(m.length)draw()};
 const need_login=()=>{if(!au){login();return true}};
@@ -1110,7 +1112,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(EP&&EP.thumb&&EP.thum
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='08-12-2026.13';
+const APP_VER='08-12-2026.14';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1233,10 +1235,14 @@ const pushBanner=()=>{
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='NAV'&&e.data.url)nav(String(e.data.url).replace(/^\/+/,'')||'home')});
 
 /* ---- Auth & dữ liệu ---- */
-onAuthStateChanged(auth,async u=>{au=u;authReady=true;nInit=false;cInit=false;seenNIds=new Set();lastChatAt={};OB_OPEN=false;OB_ASKED=false;try{document.documentElement.classList.toggle('li',!!u);if(u)localStorage.fohuLi='1';else localStorage.removeItem('fohuLi')}catch(e){}if(!u){me=null;draw();return}
+let planSyncKey='';
+onAuthStateChanged(auth,async u=>{au=u;authReady=true;nInit=false;cInit=false;planSyncKey='';seenNIds=new Set();lastChatAt={};OB_OPEN=false;OB_ASKED=false;try{document.documentElement.classList.toggle('li',!!u);if(u)localStorage.fohuLi='1';else localStorage.removeItem('fohuLi')}catch(e){}if(!u){me=null;draw();return}
  const ref=doc(db,'users',u.uid);const sn=await getDoc(ref);if(sn.exists()&&!sn.data().plan)await updateDoc(ref,{plan:'free',kyc:false,hl:[],applied:0,email:u.email});
  if(!sn.exists())await setDoc(ref,{name:u.displayName||u.email.split('@')[0],email:u.email,plan:'free',kyc:false,bio:'',phone:'',addr:'',hl:[],applied:0,onboarded:false,at:serverTimestamp()});
- onSnapshot(ref,s=>{me=s.data();regUser(u.uid,me);draw();if(me&&!OB_ASKED&&needsOnboard(me)){OB_ASKED=true;setTimeout(openOnboard,80)}});
+ onSnapshot(ref,s=>{me=s.data();regUser(u.uid,me);draw();
+  if(me&&me.plan&&me.plan!=='free'&&me.planUntil){const ms=me.planUntil.toMillis?me.planUntil.toMillis():+me.planUntil,now=Date.now(),td=vnDay(now);
+   if(ms<=now||(ms-now<=7*864e5&&me.lastRenewNotifDay!==td)){const sk=u.uid+'_'+td+'_'+(ms<=now?'exp':'rem');if(planSyncKey!==sk){planSyncKey=sk;api('/api/usage',{action:'syncPlan'}).catch(()=>{})}}}
+  if(me&&!OB_ASKED&&needsOnboard(me)){OB_ASKED=true;setTimeout(openOnboard,80)}});
  onSnapshot(query(collection(db,'chats'),where('members','array-contains',u.uid)),s=>{
   const list=s.docs.map(d=>({id:d.id,...d.data()}));
   if(cInit&&prefOf('inbox')){
@@ -1253,7 +1259,7 @@ onAuthStateChanged(auth,async u=>{au=u;authReady=true;nInit=false;cInit=false;se
     const pk=n.type==='mention'?'mention':n.type==='comment'?'comment':n.type==='order_area'||n.type==='order'||n.type==='apply'||n.type==='closed'||n.type==='review'?'order_area':n.type==='like'||n.type==='follow'?'social':'system';
     if(prefOf(pk)&&document.visibilityState!=='visible'){
      const txt=nText(n).replace(/<[^>]+>/g,'');
-     const url=n.type==='follow'?'/u/'+n.from:['order','order_area','apply','closed','review'].includes(n.type)?'/orders':['plan','kyc'].includes(n.type)?'/partner':'/';
+     const url=n.type==='follow'?'/u/'+n.from:['order','order_area','apply','closed','review'].includes(n.type)?'/orders':['plan','plan_remind','plan_expired','kyc'].includes(n.type)?'/partner':'/';
      showLocalNotif('FOHU',txt,url,'notif_'+n.id)}}})}
   else{list.forEach(n=>seenNIds.add(n.id));nInit=true}
   N=list;need(N.map(n=>n.from));draw()},()=>{});
@@ -1267,7 +1273,7 @@ const subPosts=()=>{unP();unP=onSnapshot(query(collection(db,'posts'),orderBy('a
 const findP=id=>PM[id]||P.find(x=>x.id===id);
 let unFP=()=>{};
 const subFollowPosts=()=>{const ids=[...FOL].sort().slice(0,10),k=ids.join();if(k===FK)return;FK=k;unFP();PF=[];if(!ids.length)return;unFP=onSnapshot(query(collection(db,'posts'),where('uid','in',ids),limit(30)),s=>{PF=s.docs.map(d=>({id:d.id,...d.data()}));PF.forEach(p=>PM[p.id]=p);draw()},()=>{})};
-const subProfile=uid=>{if(PS[uid])return;PS[uid]=1;onSnapshot(query(collection(db,'posts'),where('uid','==',uid),limit(60)),s=>{PP[uid]=s.docs.map(d=>({id:d.id,...d.data()}));PP[uid].forEach(p=>PM[p.id]=p);draw()},()=>{})};
+const subProfile=uid=>{if(PS[uid])return;PS[uid]=1;onSnapshot(query(collection(db,'posts'),where('uid','==',uid),limit(150)),s=>{PP[uid]=s.docs.map(d=>({id:d.id,...d.data()}));PP[uid].forEach(p=>PM[p.id]=p);draw()},()=>{})};
 const ensureDaily=()=>{if(dStarted||!au)return;dStarted=1;onSnapshot(query(collection(db,'dailies'),orderBy('at','desc'),limit(60)),s=>{D=s.docs.map(d=>({id:d.id,...d.data()}));need(D.map(x=>x.uid));draw()},()=>{})};
 const ensureOrders=()=>{if(oStarted||!au)return;oStarted=1;onSnapshot(query(collection(db,'orders'),orderBy('at','desc'),limit(60)),s=>{O=s.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>toast('Lỗi tải đơn hàng: '+e.code))};
 
@@ -1321,7 +1327,7 @@ function profile(){const rt=route();let uid=rt.startsWith('u/')?rt.slice(2):rt==
  else if(rt.startsWith('u/')&&!au){const key='u:'+uid;if(PUB_P[key]===undefined){queueMicrotask(()=>loadPubProfile(key,{uid}));return '<p>Đang tải…</p>'}if(!PUB_P[key])return '<div class="box" style="text-align:center"><p style="margin:0 0 12px">Không tìm thấy trang cá nhân này.</p><button class="btn g" onclick="go(\'home\')">Về trang chủ</button></div>'}
  if(!uid)return needLogin();
  if(au){queueMicrotask(()=>subProfile(uid));need([uid])}
- const u=U[uid];if(!u)return '<p>Đang tải…</p>';const own=au&&au.uid===uid,all=(PP[uid]||P.filter(p=>p.uid===uid)).slice().sort((a,b)=>(b.atMs||tms(b.at))-(a.atMs||tms(a.at))),mine=ptab==='video'?all.filter(p=>p.video):all,paid=u.plan!=='free';
+ const u=U[uid];if(!u)return '<p>Đang tải…</p>';const own=au&&au.uid===uid,rawAll=(PP[uid]||P.filter(p=>p.uid===uid)).slice().sort((a,b)=>(b.atMs||tms(b.at))-(a.atMs||tms(a.at))),all=rawAll.filter(p=>!p.hiddenByPlan),hiddenN=rawAll.length-all.length,mine=ptab==='video'?all.filter(p=>p.video):all,paid=u.plan!=='free';
  const likes=all.reduce((a,p)=>a+(p.likedBy||[]).length,0),vids=all.filter(p=>p.video).length;
  const fc=FC[uid]||{f:0,g:0},rl=RV[uid]||[];if(au)queueMicrotask(()=>{loadFC(uid);loadRV(uid)});
  const rvAggHtml=rl.length?(()=>{const ov=avgOf(rl),critL=rl.filter(r=>r.criteria);
@@ -1338,12 +1344,15 @@ function profile(){const rt=route();let uid=rt.startsWith('u/')?rt.slice(2):rt==
   :`<div class="pbt"><button class="btn" onclick="login()">Đăng nhập để kết nối</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button></div>`}</div>
  <div class="pc">${u.bio?`<p style="margin:0 0 10px;font-size:14px;line-height:1.5;white-space:pre-line">${linkMentions(u.bio)}</p>`:own?`<p style="margin:0 0 10px;font-size:13.5px"><a style="color:var(--act);cursor:pointer;font-weight:600" onclick="bioP()">+ Thêm giới thiệu (Bio)</a></p>`:''}${(u.skills||[]).length?`<div>${u.skills.map(k=>`<span class="sk">${E(k)}</span>`).join('')}</div>`:''}
  ${paid?`<div class="ct">${u.phone?`<a class="ci" href="tel:${E(u.phone)}">${AI.phone} ${E(u.phone)}</a>`:''}${u.addr?`<span class="ci">${AI.pin} ${E(u.addr)}</span>`:''}${u.kyc?`<span class="ci vf">${AI.check} Đã xác minh</span>`:''}${!u.phone&&!u.addr&&!u.kyc?'<span class="ci" style="color:var(--mu)">Chưa cập nhật thông tin liên hệ</span>':''}</div>
- <b>Nổi bật (${(u.hl||[]).length}/${HL[u.plan]})</b><div class="hl">${(u.hl||[]).map(id=>findP(id)).filter(Boolean).map(p=>`<div style="cursor:zoom-in" onclick="zoomI(${zk(safe(p.img)||p.video,!safe(p.img))})"><i style="background-image:url(${safe(p.thumb)||safe(p.img)})"></i>${E(p.cap).slice(0,10)}</div>`).join('')||'<span style="color:var(--mu);font-size:13px">Bấm biểu tượng ngôi sao trên ảnh để ghim</span>'}</div>`
+ <b>Nổi bật (${(u.hl||[]).length}/${HL[u.plan]})</b><div class="hl">${(u.hl||[]).map(id=>findP(id)).filter(p=>p&&!p.hiddenByPlan).map(p=>`<div style="cursor:zoom-in" onclick="zoomI(${zk(safe(p.img)||p.video,!safe(p.img))})"><i style="background-image:url(${safe(p.thumb)||safe(p.img)})"></i>${E(p.cap).slice(0,10)}</div>`).join('')||'<span style="color:var(--mu);font-size:13px">Bấm biểu tượng ngôi sao trên ảnh để ghim</span>'}</div>`
  :own?`<div class="box" style="font-size:14px">Tài khoản thường chỉ đăng ảnh. <a href="/partner" data-r="partner" style="color:var(--act)">Trở thành đối tác</a> để mở thông tin liên hệ, mục nổi bật và chuyên môn.</div>`:''}</div>
+ ${own&&hiddenN>0?`<div class="box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;border-color:var(--ac)"><span style="font-size:13.5px">Có <b>${hiddenN}</b> bài viết/media ngoài phạm vi gói Free đang được tạm ẩn do gói đối tác đã hết hạn (dữ liệu vẫn được giữ nguyên).</span><button class="btn sm" onclick="go('partner')">Gia hạn để mở lại</button></div>`:''}
  <div class="ptabs"><button class="${ptab==='all'?'on':''}" onclick="setPT('all')">${AI.grid} BÀI ĐĂNG</button><button class="${ptab==='video'?'on':''}" onclick="setPT('video')">${AI.play} VIDEO</button><button class="${ptab==='rv'?'on':''}" onclick="setPT('rv')">${AI.star(false)} ĐÁNH GIÁ</button></div>
  ${ptab==='rv'?rvHtml:`<div class="masonry" style="margin-top:14px">${mine.map(p=>pin(p,{noAuthor:true,hl:own&&paid,pinned:(u.hl||[]).includes(p.id)})).join('')||`<p style="color:var(--mu);text-align:center;padding:30px 0;column-span:all">${ptab==='video'?'Chưa có video.':'Chưa có bài đăng.'}</p>`}</div>`}`}
-function partner(){const pl=(k,pc,fs)=>`<div class="plan ${k=='premium'?'pr':''}"><h3>${PL[k]} ${bdg(k)}</h3><div class="pc">${pc}</div><ul>${fs.map(f=>`<li>${f}</li>`).join('')}</ul><button class="btn ${me?.plan==k&&k==='free'?'g':''}" style="width:100%" onclick="buy('${k}')">${me?.plan==k?(k==='free'?'Gói hiện tại':'Gia hạn'):k=='free'?'Dùng miễn phí':'Nâng cấp'}</button></div>`;
- return `<h2 style="text-align:center">Trở thành đối tác</h2>${me?.plan&&me.plan!=='free'?`<div class="box" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center"><span>Gói <b>${PL[me.plan]}</b>${me.planUntil?` có hiệu lực đến <b>${fdate(me.planUntil)}</b>. Chuyển khoản thêm để gia hạn 30 ngày.`:' đang hoạt động.'}</span><button class="btn dg sm" style="min-height:28px;padding:4px 12px;font-size:12.5px" onclick="cancelMyPlan()">Hủy gói</button></div>`:''}<p style="text-align:center;color:var(--mu)">Photographer, makeup artist, videographer, studio, cho thuê trang phục, AI artist, designer…</p>${req?`<div class="box" style="text-align:center">Hồ sơ xác minh danh tính: <b>${{pending:'đang chờ duyệt',approved:'đã duyệt',rejected:'bị từ chối'}[req.status]}</b>${req.status==='rejected'?` · ${E(req.reason||'')} · <a style="color:var(--act);cursor:pointer" onclick="buy('${req.plan}')">Gửi lại hồ sơ</a>`:''}${req.status==='pending'?` · <a style="color:var(--act);cursor:pointer" onclick="payQR('${req.plan}')">Xem mã QR thanh toán</a>`:''}</div>`:''}<div class="plans">`+
+function partner(){if(au&&me&&me.plan==='free')queueMicrotask(()=>subProfile(au.uid));
+ const hiddenN=(au&&me&&me.plan==='free')?(PP[au.uid]||[]).filter(p=>p.hiddenByPlan).length:0;
+ const pl=(k,pc,fs)=>`<div class="plan ${k=='premium'?'pr':''}"><h3>${PL[k]} ${bdg(k)}</h3><div class="pc">${pc}</div><ul>${fs.map(f=>`<li>${f}</li>`).join('')}</ul><button class="btn ${me?.plan==k&&k==='free'?'g':''}" style="width:100%" onclick="buy('${k}')">${me?.plan==k?(k==='free'?'Gói hiện tại':'Gia hạn'):k=='free'?'Dùng miễn phí':'Nâng cấp'}</button></div>`;
+ return `<h2 style="text-align:center">Trở thành đối tác</h2>${me?.plan&&me.plan!=='free'?`<div class="box" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center"><span>Gói <b>${PL[me.plan]}</b>${me.planUntil?` có hiệu lực đến <b>${fdate(me.planUntil)}</b>. Chuyển khoản thêm để gia hạn 30 ngày.`:' đang hoạt động.'}</span><button class="btn dg sm" style="min-height:28px;padding:4px 12px;font-size:12.5px" onclick="cancelMyPlan()">Hủy gói</button></div>`:''}${hiddenN>0?`<div class="box" style="text-align:center;border-color:var(--ac)"><span style="font-size:13.5px">Bạn đang có <b>${hiddenN}</b> bài viết/media ngoài phạm vi gói Free bị tạm ẩn. Nâng cấp/gia hạn ngay để tự động mở lại toàn bộ.</span></div>`:''}<p style="text-align:center;color:var(--mu)">Photographer, makeup artist, videographer, studio, cho thuê trang phục, AI artist, designer…</p>${req?`<div class="box" style="text-align:center">Hồ sơ xác minh danh tính: <b>${{pending:'đang chờ duyệt',approved:'đã duyệt',rejected:'bị từ chối'}[req.status]}</b>${req.status==='rejected'?` · ${E(req.reason||'')} · <a style="color:var(--act);cursor:pointer" onclick="buy('${req.plan}')">Gửi lại hồ sơ</a>`:''}${req.status==='pending'?` · <a style="color:var(--act);cursor:pointer" onclick="payQR('${req.plan}')">Xem mã QR thanh toán</a>`:''}</div>`:''}<div class="plans">`+
  pl('free','0đ',['Đăng tối đa 5 ảnh, không đăng video','Like, comment, inbox','Bị lọc SĐT & địa chỉ trong bài','Không có mục nổi bật','Không xem được thông tin đơn hàng'])+
  pl('standard','99.000đ/tháng',['Đăng 10 ảnh/tháng và 3 video','Mô tả & liên hệ trên trang','Không bị lọc SĐT/địa chỉ','Huy hiệu Standard','3 album/video nổi bật','Nhận tối đa 5 đơn hàng/tháng'])+
  pl('premium','149.000đ/tháng',['Đăng ảnh không giới hạn, tối đa 9 video','Mọi quyền lợi Standard','Huy hiệu Premium','6 album/video nổi bật','Nhận đơn hàng không giới hạn','Ưu tiên hiển thị'])+`</div>`}
@@ -1709,18 +1718,20 @@ const A={login,go,closeM,draw,
   try{const r=await api('/api/admin',{action:'setPlan',id:uid,plan:p,days:d});
    if(AD.users){const it=AD.users.find(x=>x.uid===uid);if(it){it.plan=r.plan;it.planUntil=r.planUntil||0}}
    if(U[uid]){U[uid].plan=r.plan;if(r.planUntil)U[uid].planUntil=r.planUntil;else delete U[uid].planUntil}
-   closeM();toast(`Đã cập nhật gói ${PL[r.plan]}`);draw()}
+   const extra=r.media&&r.media.restored?` (đã mở lại ${r.media.restored} bài viết)`:r.media&&r.media.totalHidden?` (${r.media.totalHidden} bài ngoài phạm vi Free đã tạm ẩn)`:'';
+   closeM();toast(`Đã cập nhật gói ${PL[r.plan]}${extra}`);draw()}
   catch(x){if(e)e.textContent='Lỗi: '+x.code;if(b){b.disabled=false;b.textContent='Xác nhận'}}},
  adCancelPlan:async uid=>{const u=(AD.users||[]).find(x=>x.uid===uid)||U[uid]||{};const label=(u.name||u.email||uid)+(u.username?' (@'+u.username+')':'');
   if(!await ask('Hủy gói của người dùng?',`Hạ gói ${PL[u.plan]||''} của ${label} về gói Free ngay lập tức?`,'Hủy gói',{danger:1}))return;
   try{const r=await api('/api/admin',{action:'setPlan',id:uid,plan:'free',days:0});
    if(AD.users){const it=AD.users.find(x=>x.uid===uid);if(it){it.plan=r.plan;it.planUntil=0}}
    if(U[uid]){U[uid].plan=r.plan;delete U[uid].planUntil}
-   AD.dash=null;AD.dkey='';toast('Đã hủy gói, tài khoản đã chuyển về Free');draw()}
+   const h=r.media&&r.media.totalHidden?r.media.totalHidden:0;
+   AD.dash=null;AD.dkey='';toast(h?`Đã hủy gói, chuyển về Free và tạm ẩn ${h} bài viết/media ngoài phạm vi Free`:'Đã hủy gói, tài khoản đã chuyển về Free');draw()}
   catch(x){toast('Lỗi hủy gói: '+x.code)}},
  cancelMyPlan:async()=>{if(!au||!me||me.plan==='free')return;
-  if(!await ask('Hủy gói đối tác?',`Tài khoản của bạn sẽ chuyển từ gói ${PL[me.plan]} về gói Free ngay lập tức và mất quyền lợi đối tác hiện tại.`,'Xác nhận hủy gói',{danger:1}))return;
-  try{await updateDoc(doc(db,'users',au.uid),{plan:'free',planUntil:deleteField()});toast('Đã hủy gói đối tác. Tài khoản đã chuyển về gói Free.');draw()}
+  if(!await ask('Hủy gói đối tác?',`Tài khoản của bạn sẽ chuyển từ gói ${PL[me.plan]} về gói Free ngay lập tức. Toàn bộ ảnh/video ngoài phạm vi Free sẽ được tạm ẩn (và mở lại khi bạn gia hạn).`,'Xác nhận hủy gói',{danger:1}))return;
+  try{const r=await api('/api/usage',{action:'cancelPlan'});const h=r&&r.hiddenCount?r.hiddenCount:0;toast(h?`Đã hủy gói đối tác. ${h} bài viết/media ngoài phạm vi Free đã được tạm ẩn và sẽ mở lại khi gia hạn.`:'Đã hủy gói đối tác. Tài khoản đã chuyển về gói Free.');draw()}
   catch(x){toast('Không thể hủy gói: '+x.code)}},
  shareProfile:async uid=>{const u=U[uid]||(au&&au.uid===uid?me:{});const url=profileUrl(u,uid);
   const title=(u&&u.name?u.name+' trên FOHU':'Trang cá nhân FOHU');
@@ -1869,7 +1880,7 @@ const A={login,go,closeM,draw,
  setNT:v=>{nTab=v;draw()},
  notifGo:async id=>{const n=N.find(x=>x.id===id);bellOpen=false;draw();if(n&&!n.read)updateDoc(doc(db,'users',au.uid,'notifs',id),{read:true}).catch(()=>{});
   if(n&&n.type==='mention'&&n.source==='inbox')return go('inbox');
-  go(n&&n.type==='follow'?'u/'+n.from:n&&(n.type==='order'||n.type==='order_area'||n.type==='apply'||n.type==='closed'||n.type==='review')?'orders':n&&(n.type==='plan'||n.type==='kyc')?'partner':'home')},
+  go(n&&n.type==='follow'?'u/'+n.from:n&&(n.type==='order'||n.type==='order_area'||n.type==='apply'||n.type==='closed'||n.type==='review')?'orders':n&&(n.type==='plan'||n.type==='plan_remind'||n.type==='plan_expired'||n.type==='kyc')?'partner':'home')},
  readAll:async()=>{const un=N.filter(n=>!n.read);if(!un.length)return;const b=writeBatch(db);un.forEach(n=>b.update(doc(db,'users',au.uid,'notifs',n.id),{read:true}));b.commit().catch(()=>{})},
  bioP:()=>modal(`<h3>Giới thiệu (Bio)</h3><label>Giới thiệu ngắn về bạn <span id="bioc" style="float:right">${(me.bio||'').length}/200</span></label><textarea id="bio" rows="4" maxlength="200" placeholder="Giới thiệu ngắn về bạn, phong cách hoặc dịch vụ (hỗ trợ #hashtag, @username)…" oninput="bioCnt(this)">${E(me.bio)}</textarea><button class="btn" style="width:100%;margin-top:12px" onclick="saveBio()">Lưu</button>`),
  saveBio:async()=>{await updateDoc(doc(db,'users',au.uid),{bio:$('#bio').value.trim().slice(0,200)});closeM();toast('Đã lưu bio')},
