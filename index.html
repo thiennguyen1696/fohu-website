@@ -328,7 +328,7 @@ button,a{touch-action:manipulation}
 .cfm{z-index:100}.cfm>div{max-width:380px;overflow-x:hidden}.cfb h3{margin:0 0 8px;font-size:19px}.cfb p{margin:0;color:var(--mu);font-size:14px;line-height:1.5}
 .cfa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px;align-items:stretch}
 .cfa .btn{width:100%;min-width:0;min-height:42px;padding:10px 14px;text-align:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}
-.btn.dg{background:#d33;color:#fff}.btn.dg:hover:not(:disabled){background:#b82a2a}
+.btn.dg{display:inline-flex;grid-template-columns:none;margin-bottom:0;background:#d33;color:#fff}.btn.dg:hover:not(:disabled){background:#b82a2a}
 .fbrand{display:flex;align-items:center;gap:8px;text-decoration:none}.fbrand img{height:30px;width:auto;display:block}.fw .fbrand b{font-size:19px;font-weight:800;letter-spacing:.5px;color:var(--tx)}
 [data-theme=dark] .fbrand img{filter:brightness(0) invert(1)}
 .ver{opacity:.7}
@@ -1110,7 +1110,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(EP&&EP.thumb&&EP.thum
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='08-12-2026.11';
+const APP_VER='08-12-2026.12';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1343,7 +1343,7 @@ function profile(){const rt=route();let uid=rt.startsWith('u/')?rt.slice(2):rt==
  <div class="ptabs"><button class="${ptab==='all'?'on':''}" onclick="setPT('all')">${AI.grid} BÀI ĐĂNG</button><button class="${ptab==='video'?'on':''}" onclick="setPT('video')">${AI.play} VIDEO</button><button class="${ptab==='rv'?'on':''}" onclick="setPT('rv')">${AI.star(false)} ĐÁNH GIÁ</button></div>
  ${ptab==='rv'?rvHtml:`<div class="masonry" style="margin-top:14px">${mine.map(p=>pin(p,{noAuthor:true,hl:own&&paid,pinned:(u.hl||[]).includes(p.id)})).join('')||`<p style="color:var(--mu);text-align:center;padding:30px 0;column-span:all">${ptab==='video'?'Chưa có video.':'Chưa có bài đăng.'}</p>`}</div>`}`}
 function partner(){const pl=(k,pc,fs)=>`<div class="plan ${k=='premium'?'pr':''}"><h3>${PL[k]} ${bdg(k)}</h3><div class="pc">${pc}</div><ul>${fs.map(f=>`<li>${f}</li>`).join('')}</ul><button class="btn ${me?.plan==k&&k==='free'?'g':''}" style="width:100%" onclick="buy('${k}')">${me?.plan==k?(k==='free'?'Gói hiện tại':'Gia hạn'):k=='free'?'Dùng miễn phí':'Nâng cấp'}</button></div>`;
- return `<h2 style="text-align:center">Trở thành đối tác</h2>${me?.plan&&me.plan!=='free'?`<div class="box" style="text-align:center">Gói <b>${PL[me.plan]}</b>${me.planUntil?` có hiệu lực đến <b>${fdate(me.planUntil)}</b>. Chuyển khoản thêm để gia hạn 30 ngày.`:' đang hoạt động.'}<div style="margin-top:10px"><button class="btn dg sm" onclick="cancelMyPlan()">Hủy gói</button></div></div>`:''}<p style="text-align:center;color:var(--mu)">Photographer, makeup artist, videographer, studio, cho thuê trang phục, AI artist, designer…</p>${req?`<div class="box" style="text-align:center">Hồ sơ xác minh danh tính: <b>${{pending:'đang chờ duyệt',approved:'đã duyệt',rejected:'bị từ chối'}[req.status]}</b>${req.status==='rejected'?` · ${E(req.reason||'')} · <a style="color:var(--act);cursor:pointer" onclick="buy('${req.plan}')">Gửi lại hồ sơ</a>`:''}${req.status==='pending'?` · <a style="color:var(--act);cursor:pointer" onclick="payQR('${req.plan}')">Xem mã QR thanh toán</a>`:''}</div>`:''}<div class="plans">`+
+ return `<h2 style="text-align:center">Trở thành đối tác</h2>${me?.plan&&me.plan!=='free'?`<div class="box" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center"><span>Gói <b>${PL[me.plan]}</b>${me.planUntil?` có hiệu lực đến <b>${fdate(me.planUntil)}</b>. Chuyển khoản thêm để gia hạn 30 ngày.`:' đang hoạt động.'}</span><button class="btn dg sm" style="min-height:28px;padding:4px 12px;font-size:12.5px" onclick="cancelMyPlan()">Hủy gói</button></div>`:''}<p style="text-align:center;color:var(--mu)">Photographer, makeup artist, videographer, studio, cho thuê trang phục, AI artist, designer…</p>${req?`<div class="box" style="text-align:center">Hồ sơ xác minh danh tính: <b>${{pending:'đang chờ duyệt',approved:'đã duyệt',rejected:'bị từ chối'}[req.status]}</b>${req.status==='rejected'?` · ${E(req.reason||'')} · <a style="color:var(--act);cursor:pointer" onclick="buy('${req.plan}')">Gửi lại hồ sơ</a>`:''}${req.status==='pending'?` · <a style="color:var(--act);cursor:pointer" onclick="payQR('${req.plan}')">Xem mã QR thanh toán</a>`:''}</div>`:''}<div class="plans">`+
  pl('free','0đ',['Đăng tối đa 5 ảnh, không đăng video','Like, comment, inbox','Bị lọc SĐT & địa chỉ trong bài','Không có mục nổi bật','Không xem được thông tin đơn hàng'])+
  pl('standard','99.000đ/tháng',['Đăng 10 ảnh/tháng và 3 video','Mô tả & liên hệ trên trang','Không bị lọc SĐT/địa chỉ','Huy hiệu Standard','3 album/video nổi bật','Nhận tối đa 5 đơn hàng/tháng'])+
  pl('premium','149.000đ/tháng',['Đăng ảnh không giới hạn, tối đa 9 video','Mọi quyền lợi Standard','Huy hiệu Premium','6 album/video nổi bật','Nhận đơn hàng không giới hạn','Ưu tiên hiển thị'])+`</div>`}
