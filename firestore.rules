@@ -39,6 +39,12 @@ service cloud.firestore {
                 // Nâng cấp hồ sơ cũ lên cấu trúc mới (chỉ 1 lần)
                 || (signed() && request.auth.uid == u && !('plan' in resource.data)
                     && request.resource.data.plan == 'free' && request.resource.data.kyc == false)
+                // Người dùng tự hủy gói trả phí về gói Free
+                || (signed() && request.auth.uid == u
+                    && resource.data.plan != 'free'
+                    && request.resource.data.plan == 'free'
+                    && !('planUntil' in request.resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plan', 'planUntil']))
                 || admin();
     }
 
