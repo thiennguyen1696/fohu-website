@@ -1110,7 +1110,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(EP&&EP.thumb&&EP.thum
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='08-12-2026.10';
+const APP_VER='08-12-2026.11';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1286,7 +1286,7 @@ const seoMeta=r=>{try{const pub=r in PUBR||r==='tag',tTag=r==='tag'?safeTag(deco
 function drawNow(){Z=[];const r=route().split('/')[0];seoMeta(r);
  if(!bootOk()){let li=false;try{li=!!localStorage.fohuLi}catch(e){}if(li){const nl=$('#nav-links'),na=$('#nav-act');if(nl)nl.innerHTML='';if(na)na.innerHTML='';$('#app').innerHTML=skeleton();$('#bb').innerHTML=''}return}track(r);if(au){if(r==='home')ensureDaily();if(r==='orders')ensureOrders()}
  document.documentElement.dataset.theme=localStorage.th||'';try{const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=localStorage.th==='dark'?'#000000':'#FFFFFF'}catch(e){}
- const nl=$('#nav-links');if(nl)nl.innerHTML=au?`<a class="${r==='home'?'on':''}" title="Trang chủ" onclick="go('home')">${ICO.home}<span>Trang chủ</span></a><a class="${r==='orders'||r==='jobs'?'on':''}" title="Đơn hàng" onclick="go('orders')">${ICO.orders}<span>Đơn hàng</span></a><a class="${r==='partner'?'on':''}" title="Đối tác" onclick="go('partner')">${ICO.partner}<span>Đối tác</span></a>`:'';
+ const nl=$('#nav-links');if(nl)nl.innerHTML=au?`<a class="${r==='orders'||r==='jobs'?'on':''}" title="Đơn hàng" onclick="go('orders')">${ICO.orders}<span>Đơn hàng</span></a><a class="${r==='partner'?'on':''}" title="Đối tác" onclick="go('partner')">${ICO.partner}<span>Đối tác</span></a>`:'';
  const na=$('#nav-act'),uc=unrChats(),un=unrN();
  if(na){na.innerHTML=au?`<a id="n-partner" class="m-only${r=='partner'?' on':''}" title="Đối tác" aria-label="Đối tác" onclick="go('partner')">${ICO.partner}</a><button id="nav-menu" class="hmb hmb-av d-only" title="Menu tài khoản" aria-label="Menu tài khoản" onmouseenter="dmHov(1)" onmouseleave="dmHov(0)" onclick="dmTog()">${av(me||{name:au?.displayName||'?',av:au?.photoURL||''},36)}</button><button id="n-inbox" class="hmb d-only${r=='inbox'?' open':''}" title="Tin nhắn" aria-label="Tin nhắn" onclick="go('inbox')">${ICO.inbox}${uc?`<span class="nb">${uc>9?'9+':uc}</span>`:''}</button><button id="bell" class="hmb${bellOpen?' open':''}" title="Thông báo" aria-label="Thông báo" onclick="toggleBell()">${ICO.bell}${un?`<span class="nb">${un>9?'9+':un}</span>`:''}</button><button class="btn d-only" onclick="compose()">+ Đăng</button>`:`<button class="btn lgb" onclick="login()"><span class="lgd">Đăng nhập Google</span><span class="lgm">Đăng nhập</span></button>`}
  const dmEl=$('#dm');if(dmEl)dmEl.innerHTML=au?dmPanel(r):'';
