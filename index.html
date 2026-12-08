@@ -98,8 +98,8 @@ main{max-width:1000px;margin:0 auto;padding:16px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}.grid div{aspect-ratio:1;position:relative;background:center/cover}
 .grid em{position:absolute;right:6px;top:4px;cursor:pointer;font-style:normal;color:#fff;text-shadow:0 0 4px #000}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.plan{background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:22px}.plan.pr{border-color:var(--ac)}
-.plan h3{margin:0}.plan .pc{font-size:26px;font-weight:800;margin:8px 0}.plan ul{padding-left:18px;font-size:14px;line-height:1.8;color:var(--mu)}
+.plan{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:22px}.plan.pr{border-color:var(--ac)}
+.plan h3{margin:0}.plan .pc{font-size:26px;font-weight:800;margin:8px 0;padding:0}.plan ul{padding-left:18px;font-size:14px;line-height:1.8;color:var(--mu);flex:1}.plan .btn{margin-top:12px}
 .box{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--bd)}
 .row .btn{min-height:36px;padding:7px 14px;font-size:13.5px;max-width:60%;overflow:hidden;text-overflow:ellipsis}
@@ -1110,7 +1110,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(EP&&EP.thumb&&EP.thum
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='08-12-2026.12';
+const APP_VER='08-12-2026.13';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
