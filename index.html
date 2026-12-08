@@ -1053,7 +1053,8 @@ const modal=h=>$('#modal').innerHTML=`<div class="mod" onclick="if(event.target=
 const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;ugEnd(true);stopAudio();closeMnp();$('#modal').innerHTML='';unPay()};
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
-const APP_VER='08-12-2026.7';
+const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
+const APP_VER='08-12-2026.8';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1278,7 +1279,7 @@ function profile(){const rt=route();let uid=rt.startsWith('u/')?rt.slice(2):rt==
   ${own?`<div class="pbt"><button class="btn g" onclick="editP()">Chỉnh sửa hồ sơ</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button><button class="btn g ico" onclick="go('settings')" title="Cài đặt" aria-label="Cài đặt">${ICO.settings}</button></div>`
   :au?`<div class="pbt"><button class="btn ${FOL.has(uid)?'g':''}" onclick="toggleF('${uid}')">${FOL.has(uid)?'Đang quan tâm':'Quan tâm'}</button><button class="btn g" onclick="dm('${uid}')">Nhắn tin</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button>${isAdm?`<button class="btn g" onclick="adPlanModal('${uid}')">Cấp gói</button>${u.plan&&u.plan!=='free'?`<button class="btn dg" onclick="adCancelPlan('${uid}')">Hủy gói</button>`:''}`:''}</div>`
   :`<div class="pbt"><button class="btn" onclick="login()">Đăng nhập để kết nối</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button></div>`}</div>
- <div class="pc">${u.bio?`<p style="margin:0 0 10px;font-size:14px;line-height:1.5;white-space:pre-line">${linkMentions(u.bio)}</p>`:''}${(u.skills||[]).length?`<div>${u.skills.map(k=>`<span class="sk">${E(k)}</span>`).join('')}</div>`:''}
+ <div class="pc">${u.bio?`<p style="margin:0 0 10px;font-size:14px;line-height:1.5;white-space:pre-line">${linkMentions(u.bio)}</p>`:own?`<p style="margin:0 0 10px;font-size:13.5px"><a style="color:var(--act);cursor:pointer;font-weight:600" onclick="bioP()">+ Thêm giới thiệu (Bio)</a></p>`:''}${(u.skills||[]).length?`<div>${u.skills.map(k=>`<span class="sk">${E(k)}</span>`).join('')}</div>`:''}
  ${paid?`<div class="ct">${u.phone?`<a class="ci" href="tel:${E(u.phone)}">${AI.phone} ${E(u.phone)}</a>`:''}${u.addr?`<span class="ci">${AI.pin} ${E(u.addr)}</span>`:''}${u.kyc?`<span class="ci vf">${AI.check} Đã xác minh</span>`:''}${!u.phone&&!u.addr&&!u.kyc?'<span class="ci" style="color:var(--mu)">Chưa cập nhật thông tin liên hệ</span>':''}</div>
  <b>Nổi bật (${(u.hl||[]).length}/${HL[u.plan]})</b><div class="hl">${(u.hl||[]).map(id=>findP(id)).filter(Boolean).map(p=>`<div style="cursor:zoom-in" onclick="zoomI(${zk(safe(p.img)||p.video,!safe(p.img))})"><i style="background-image:url(${safe(p.thumb)||safe(p.img)})"></i>${E(p.cap).slice(0,10)}</div>`).join('')||'<span style="color:var(--mu);font-size:13px">Bấm biểu tượng ngôi sao trên ảnh để ghim</span>'}</div>`
  :own?`<div class="box" style="font-size:14px">Tài khoản thường chỉ đăng ảnh. <a href="/partner" data-r="partner" style="color:var(--act)">Trở thành đối tác</a> để mở thông tin liên hệ, mục nổi bật và chuyên môn.</div>`:''}</div>
@@ -1554,16 +1555,17 @@ const A={login,go,closeM,draw,
   catch(x){e.textContent=errMsg(x.code)+(x.detail?' ['+x.detail+']':'');delete b.dataset.busy;renderUpNow()}},
  editP:()=>{const pr=me.plan!=='free',m=me;modal(`<h3>Chỉnh sửa hồ sơ</h3><label>Ảnh đại diện</label>${fp('a','image/*','Chọn ảnh đại diện')}<label>Ảnh bìa</label>${fp('cv','image/*','Chọn ảnh bìa')}
   <label>Tên hiển thị</label><input id="nm" value="${E(m.name)}"><label>Tên người dùng</label><label class="un-in"><span>@</span><input id="un" placeholder="tennguoidung" value="${E((m.username||'').replace(/^@+/,''))}" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="cleanUn(this)"></label>
+  <label>Giới thiệu (Bio) <span id="bioc" style="float:right">${(m.bio||'').length}/200</span></label><textarea id="bio" rows="3" maxlength="200" placeholder="Giới thiệu ngắn về bạn, phong cách hoặc dịch vụ (hỗ trợ #hashtag, @username)…" oninput="bioCnt(this)">${E(m.bio)}</textarea>
   <label>Email (tài khoản Google)</label><input value="${E(m.email)}" disabled><label>Số điện thoại</label><input id="ph" value="${E(m.phone)}" placeholder="09xx xxx xxx">
   <label>Số nhà</label><input id="hn" value="${E(m.houseNo)}"><label>Đường</label><input id="st" value="${E(m.street)}"><label>Phường / Xã</label><input id="wd" value="${E(m.ward)}">
   <label>Tỉnh / Thành phố</label><select id="pv"><option value="">— Chọn —</option>${VN.map(p=>`<option ${p===m.province?'selected':''}>${p}</option>`).join('')}</select>
-  <p style="font-size:12px;color:var(--mu)">SĐT và địa chỉ chỉ hiển thị công khai với gói đối tác. Bio và chuyên môn chỉnh trong Cài đặt.</p>
+  <p style="font-size:12px;color:var(--mu)">SĐT và địa chỉ chỉ hiển thị công khai với gói đối tác. Chuyên môn và khu vực hoạt động chỉnh trong Cài đặt.</p>
   <div class="err" id="er"></div><button class="btn" style="width:100%;margin-top:14px" id="sb" onclick="saveP()">Lưu</button>`)},
  saveP:async()=>{const m=me,e=$('#er'),a=$('#a').files[0],c=$('#cv').files[0],raw=$('#un').value.trim().replace(/^@+/,'').toLowerCase(),d={name:$('#nm').value.trim()||m.name};
   if(raw&&!/^[a-z0-9_.]{3,20}$/.test(raw))return e.textContent='Tên người dùng gồm 3–20 ký tự: chữ thường không dấu, số, _ hoặc .';
   if($('#ph').value.trim()&&!/^(0|\+84)\d{9}$/.test($('#ph').value.replace(/\s/g,'')))return e.textContent='Số điện thoại không hợp lệ';
   Object.assign(d,{phone:$('#ph').value.trim(),houseNo:$('#hn').value.trim(),street:$('#st').value.trim(),ward:$('#wd').value.trim(),province:$('#pv').value});
-  d.addr=[d.houseNo,d.street,d.ward,d.province].filter(Boolean).join(', ');if($('#bio'))d.bio=$('#bio').value;$('#sb').disabled=true;
+  d.addr=[d.houseNo,d.street,d.ward,d.province].filter(Boolean).join(', ');if($('#bio'))d.bio=$('#bio').value.trim().slice(0,200);$('#sb').disabled=true;
   try{if(a)d.av=await rz(a,512,.85);if(c)d.cover=await rzFit(c);const b=writeBatch(db);
    if(raw&&raw!==m.username){if((await getDoc(doc(db,'usernames',raw))).exists())throw{code:'username-taken'};b.set(doc(db,'usernames',raw),{uid:au.uid});if(m.username)b.delete(doc(db,'usernames',m.username));d.username=raw}
    b.update(doc(db,'users',au.uid),d);await b.commit();closeM();toast('Đã lưu')}catch(x){e.textContent=x.code==='username-taken'?'Tên người dùng đã có người dùng, hãy chọn tên khác':'Lỗi: '+x.code;$('#sb').disabled=false}},
@@ -1809,8 +1811,8 @@ const A={login,go,closeM,draw,
   if(n&&n.type==='mention'&&n.source==='inbox')return go('inbox');
   go(n&&n.type==='follow'?'u/'+n.from:n&&(n.type==='order'||n.type==='order_area'||n.type==='apply'||n.type==='closed'||n.type==='review')?'orders':n&&(n.type==='plan'||n.type==='kyc')?'partner':'home')},
  readAll:async()=>{const un=N.filter(n=>!n.read);if(!un.length)return;const b=writeBatch(db);un.forEach(n=>b.update(doc(db,'users',au.uid,'notifs',n.id),{read:true}));b.commit().catch(()=>{})},
- bioP:()=>modal(`<h3>Bio</h3><label>Giới thiệu ngắn về bạn (tối đa 150 ký tự)</label><textarea id="bio" rows="4" maxlength="150">${E(me.bio)}</textarea><button class="btn" style="width:100%;margin-top:12px" onclick="saveBio()">Lưu</button>`),
- saveBio:async()=>{await updateDoc(doc(db,'users',au.uid),{bio:$('#bio').value.trim().slice(0,150)});closeM();toast('Đã lưu bio')},
+ bioP:()=>modal(`<h3>Giới thiệu (Bio)</h3><label>Giới thiệu ngắn về bạn <span id="bioc" style="float:right">${(me.bio||'').length}/200</span></label><textarea id="bio" rows="4" maxlength="200" placeholder="Giới thiệu ngắn về bạn, phong cách hoặc dịch vụ (hỗ trợ #hashtag, @username)…" oninput="bioCnt(this)">${E(me.bio)}</textarea><button class="btn" style="width:100%;margin-top:12px" onclick="saveBio()">Lưu</button>`),
+ saveBio:async()=>{await updateDoc(doc(db,'users',au.uid),{bio:$('#bio').value.trim().slice(0,200)});closeM();toast('Đã lưu bio')},
  skillP:()=>{if(me.plan==='free'){toast('Chuyên môn dành cho đối tác');return go('partner')}const a=me.skills||[];modal(`<h3>Chuyên môn</h3><p style="font-size:13px;color:var(--mu);margin-top:0">Chọn tối đa 3 ngành nghề bạn làm đối tác.</p><div id="sl">${SK.map(p=>`<label class="ck"><input type="checkbox" value="${p}" ${a.includes(p)?'checked':''} onchange="skLim(this)"> ${p}</label>`).join('')}</div><button class="btn" style="width:100%;margin-top:12px" onclick="saveSkills()">Lưu</button>`)},
  saveSkills:async()=>{const v=[...document.querySelectorAll('#sl input:checked')].map(i=>i.value).slice(0,3);await updateDoc(doc(db,'users',au.uid),{skills:v});closeM();toast('Đã lưu chuyên môn')},
  postOrder:()=>{const m=me||{};modal(`<h3>Đăng tìm artist</h3><label>Khu vực (tỉnh/thành)</label><select id="op">${VN.map(p=>`<option ${p===m.province?'selected':''}>${p}</option>`).join('')}</select>
@@ -1849,7 +1851,7 @@ const A={login,go,closeM,draw,
   const c=chats.find(x=>x.id===cid),other=c&&c.members.find(m=>m!==au.uid);
   if(other)pushNotify('inbox',[other],me?.name||'Tin nhắn mới',t.slice(0,120),'/inbox','chat_'+cid);
   notifyMentions(t,{source:'inbox',snippet:t,url:'/inbox',skipUid:other})}};
-Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
+Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(r=>{r.addEventListener('updatefound',()=>checkUpdate(true))}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate(true))}
 try{const u0=new URL(location.href);if(u0.searchParams.has('_v')){u0.searchParams.delete('_v');history.replaceState(null,'',u0.pathname+(u0.search||'')+(u0.hash||''))}
  if(localStorage.fohuLastVer&&localStorage.fohuLastVer!==APP_VER)setTimeout(()=>toast('FOHU đã cập nhật lên phiên bản mới nhất!'),900);
