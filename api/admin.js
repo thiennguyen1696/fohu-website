@@ -243,6 +243,49 @@ module.exports = async (req, res) => {
         return { id: d.id, name: t.name, email: t.email, subject: t.subject, message: t.message, status: t.status, at: t.at && t.at.toMillis ? t.at.toMillis() : 0 }; }) });
     }
 
+    if (action === 'orders') { // quản trị đơn hàng: liệt kê, lọc trạng thái/đánh dấu, tìm kiếm kèm thông tin chi tiết
+      const rawQ = String(req.body.q || '').trim(), q = norm(rawQ);
+      const fil = ['all', 'open', 'filled', 'closed', 'flagged'].includes(req.body.filter) ? req.body.filter : 'all';
+      const snap = await db.collection('orders').orderBy('at', 'desc').limit(150).get();
+      const uids = [...new Set(snap.docs.flatMap((d) => { const x = d.data() || {}; return [x.uid, x.partner].filter(Boolean); }))];
+      const uMap = {};
+      if (uids.length) {
+        const us = await db.getAll(...uids.map((uid) => db.doc(`users/${uid}`)));
+        us.forEach((s) => { if (s.exists) uMap[s.id] = s.data() || {}; });
+      }
+      const pvMap = {};
+      if (!snap.empty) {
+        const pvs = await db.getAll(...snap.docs.map((d) => db.doc(`orders/${d.id}/private/info`)));
+        pvs.forEach((s, i) => { if (s.exists) pvMap[snap.docs[i].id] = s.data() || {}; });
+      }
+      const allItems = snap.docs.map((d) => {
+        const x = d.data() || {}, u = uMap[x.uid] || {}, pt = x.partner ? (uMap[x.partner] || {}) : null, pv = pvMap[d.id] || {};
+        return {
+          id: d.id, uid: x.uid || '', title: x.title || pv.title || 'Đơn hàng', province: x.province || '', cname: x.cname || pv.name || '',
+          status: x.status || 'open', applyCount: Number(x.applyCount || 0), imgs: Array.isArray(x.imgs) ? x.imgs : [],
+          at: msOf(x.at), closedAt: msOf(x.closedAt), partner: x.partner || '',
+          partnerName: pt ? (pt.name || '') : '', partnerUsername: pt ? (pt.username || '') : '',
+          adminFlag: x.adminFlag || '', adminNote: x.adminNote || '',
+          user: { name: u.name || '', email: u.email || '', username: u.username || '', plan: u.plan || 'free', av: /^https?:/.test(u.av || '') ? u.av : '' },
+          pv: { desc: pv.desc || '', budget: pv.budget || '', date: pv.date || '', name: pv.name || '', phone: pv.phone || '', addr: pv.addr || '' },
+        };
+      });
+      const counts = {
+        all: allItems.length,
+        open: allItems.filter((x) => x.status === 'open').length,
+        filled: allItems.filter((x) => x.status === 'filled').length,
+        closed: allItems.filter((x) => x.status === 'closed').length,
+        flagged: allItems.filter((x) => !!x.adminFlag || !!x.adminNote).length,
+      };
+      let list = allItems.filter((x) => fil === 'all' ? true : fil === 'flagged' ? (!!x.adminFlag || !!x.adminNote) : x.status === fil);
+      if (q) {
+        list = list.filter((x) => norm(x.title).includes(q) || norm(x.province).includes(q) || norm(x.cname).includes(q)
+          || norm(x.id).includes(q) || norm(x.user.name).includes(q) || norm(x.user.email).includes(q) || norm(x.user.username).includes(q)
+          || norm(x.pv.phone).includes(q) || norm(x.pv.addr).includes(q) || norm(x.pv.desc).includes(q) || norm(x.adminNote).includes(q));
+      }
+      return res.status(200).json({ items: list.slice(0, 100), counts });
+    }
+
     if (action === 'users') { // danh sách người dùng để tra cứu, cấp gói và xóa tài khoản
       const rawQ = String(req.body.q || '').trim(), q = norm(rawQ);
       const snap = await db.collection('users').limit(500).get();
@@ -365,6 +408,61 @@ module.exports = async (req, res) => {
       if (!(await ref.get()).exists) return res.status(404).json({ error: 'notfound' });
       await ref.update({ status: 'done', doneBy: a.email });
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'orderStatus') { // quản trị đổi trạng thái đơn hàng: open | filled | closed
+      const st = String(req.body.status || '').toLowerCase();
+      if (!['open', 'filled', 'closed'].includes(st)) return res.status(400).json({ error: 'status' });
+      const ref = db.doc(`orders/${id}`), snap = await ref.get();
+      if (!snap.exists) return res.status(404).json({ error: 'notfound' });
+      const ts = admin.firestore.FieldValue.serverTimestamp(), del = admin.firestore.FieldValue.delete();
+      const upd = { status: st, adminUpdatedBy: a.email, adminUpdatedAt: ts };
+      if (st === 'closed') upd.closedAt = snap.data().closedAt || ts;
+      else upd.closedAt = del;
+      await ref.update(upd);
+      return res.status(200).json({ ok: true, id, status: st });
+    }
+
+    if (action === 'orderMark') { // quản trị đánh dấu nhãn (nổi bật / xác thực / cảnh báo) & ghi chú nội bộ cho đơn hàng
+      const flag = String(req.body.flag || '').toLowerCase();
+      if (!['', 'featured', 'verified', 'warn'].includes(flag)) return res.status(400).json({ error: 'flag' });
+      const note = String(req.body.note || '').trim().slice(0, 300);
+      const ref = db.doc(`orders/${id}`), snap = await ref.get();
+      if (!snap.exists) return res.status(404).json({ error: 'notfound' });
+      const ts = admin.firestore.FieldValue.serverTimestamp(), del = admin.firestore.FieldValue.delete();
+      await ref.update({
+        adminFlag: flag || del,
+        adminNote: note || del,
+        adminMarkedBy: (flag || note) ? a.email : del,
+        adminMarkedAt: (flag || note) ? ts : del,
+      });
+      return res.status(200).json({ ok: true, id, adminFlag: flag, adminNote: note });
+    }
+
+    if (action === 'deleteOrder') { // quản trị xóa vĩnh viễn đơn hàng cùng subcollections & ảnh minh họa R2
+      const ref = db.doc(`orders/${id}`), snap = await ref.get();
+      if (!snap.exists) return res.status(404).json({ error: 'notfound' });
+      const data = snap.data() || {};
+      const pubBase = String(process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+      let r2Deleted = 0;
+      if (process.env.R2_BUCKET && pubBase && Array.isArray(data.imgs) && data.imgs.length) {
+        const objs = data.imgs
+          .filter((u) => typeof u === 'string' && u.startsWith(pubBase + '/'))
+          .map((u) => u.slice(pubBase.length + 1))
+          .filter((k) => k && !k.includes('..') && k.startsWith('orders/'))
+          .map((Key) => ({ Key }));
+        if (objs.length) {
+          try {
+            await s3.send(new DeleteObjectsCommand({ Bucket: process.env.R2_BUCKET, Delete: { Objects: objs } }));
+            r2Deleted = objs.length;
+          } catch (e) { /* bỏ qua lỗi dọn R2 */ }
+        }
+      }
+      await delSub(db, ref.collection('private'));
+      await delSub(db, ref.collection('applies'));
+      await delSub(db, ref.collection('unlocks'));
+      await ref.delete();
+      return res.status(200).json({ ok: true, id, r2Deleted });
     }
 
     if (action === 'get') {
