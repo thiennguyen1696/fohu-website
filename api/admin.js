@@ -43,7 +43,7 @@ async function delQuery(db, q, onEach) {
 async function delR2User(uid) {
   if (!process.env.R2_BUCKET) return 0;
   let total = 0;
-  for (const p of ['images/', 'videos/', 'daily/', 'reviews/']) {
+  for (const p of ['images/', 'videos/', 'daily/', 'reviews/', 'orders/']) {
     let tok, pages = 0;
     try {
       do {
@@ -143,7 +143,7 @@ async function buildStats(db, admin) {
 // Dung lượng R2 theo thư mục (đếm tối đa 20.000 tệp mỗi thư mục; vượt quá thì đánh dấu ước tính)
 async function storageStats() {
   const out = {}; let truncated = false;
-  for (const pre of ['images/', 'videos/', 'daily/', 'reviews/']) {
+  for (const pre of ['images/', 'videos/', 'daily/', 'reviews/', 'orders/']) {
     let tok, n = 0, bytes = 0, pages = 0;
     do {
       const r = await s3.send(new ListObjectsV2Command({ Bucket: process.env.R2_BUCKET, Prefix: pre, ContinuationToken: tok }));
@@ -153,7 +153,7 @@ async function storageStats() {
     } while (tok);
     out[pre.slice(0, -1)] = { n, bytes };
   }
-  const total = out.images.bytes + out.videos.bytes + out.daily.bytes + out.reviews.bytes;
+  const total = out.images.bytes + out.videos.bytes + out.daily.bytes + out.reviews.bytes + out.orders.bytes;
   return { ...out, total, truncated, estUsd: Math.max(0, total / 1e9 - 10) * 0.015 };
 }
 

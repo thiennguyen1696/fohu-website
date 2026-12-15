@@ -36,10 +36,11 @@ module.exports = async (req, res) => {
     const { type, size, thumbSize = 0, count = 1, kind } = req.body || {};
     const daily = kind === 'daily'; // ảnh/video/nhạc Daily (24 giờ): không tính vào hạn mức bài đăng
     const isReview = kind === 'review'; // ảnh đánh giá (tối đa 6 ảnh): không tính vào hạn mức bài đăng
+    const isOrder = kind === 'order'; // ảnh minh họa đơn hàng (tối đa 6 ảnh): không tính vào hạn mức bài đăng
     const isThumb = kind === 'thumb'; // ảnh bìa (thumbnail) tùy chọn cho video
-    const cnt = Math.min(Math.max(parseInt(count) || 1, 1), isReview ? 6 : 10);
+    const cnt = Math.min(Math.max(parseInt(count) || 1, 1), (isReview || isOrder) ? 6 : 10);
     const isVid = !!VEXT[type], isImg = type === 'image/jpeg', isAud = daily && !!AEXT[type];
-    if ((isReview || isThumb) ? !isImg : (!isVid && !isImg && !isAud)) return res.status(400).json({ error: 'type' });
+    if ((isReview || isOrder || isThumb) ? !isImg : (!isVid && !isImg && !isAud)) return res.status(400).json({ error: 'type' });
     const maxSz = isVid ? MAX_VIDEO : isAud ? MAX_AUDIO : isThumb ? MAX_THUMB : MAX_IMAGE;
     if (!Number.isInteger(size) || size <= 0 || size > maxSz) return res.status(400).json({ error: 'size' });
     if (!Number.isInteger(thumbSize) || thumbSize < 0 || thumbSize > MAX_THUMB) return res.status(400).json({ error: 'thumb' });
@@ -47,8 +48,8 @@ module.exports = async (req, res) => {
     step = 'plan';
     const L = LIMIT[await plan(a)] || LIMIT.free;
     step = 'count';
-    if (isReview) {
-      // Đánh giá chỉ giới hạn tối đa 6 ảnh / lượt đánh giá
+    if (isReview || isOrder) {
+      // Đánh giá & đơn hàng giới hạn tối đa 6 ảnh / lượt, không tính vào hạn mức bài đăng
     } else if (isThumb) {
       if (L.video === 0) return res.status(403).json({ error: 'plan-free' });
     } else if (daily) {
@@ -66,12 +67,13 @@ module.exports = async (req, res) => {
     step = 'sign';
     const id = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     const key = isReview ? `reviews/${a.uid}/${id}.jpg`
+      : isOrder ? `orders/${a.uid}/${id}.jpg`
       : isThumb ? `images/${a.uid}/${id}_t.jpg`
       : daily ? `daily/${a.uid}/${id}.${isVid ? VEXT[type] : isAud ? AEXT[type] : 'jpg'}`
       : isVid ? `videos/${a.uid}/${id}.${VEXT[type]}` : `images/${a.uid}/${id}.jpg`;
     const out = { url: await sign(key, type, size), publicUrl: `${process.env.R2_PUBLIC_URL}/${key}` };
     if (thumbSize > 0 && !isThumb) {
-      const tk = isReview ? `reviews/${a.uid}/${id}_t.jpg` : `images/${a.uid}/${id}_t.jpg`;
+      const tk = isReview ? `reviews/${a.uid}/${id}_t.jpg` : isOrder ? `orders/${a.uid}/${id}_t.jpg` : `images/${a.uid}/${id}_t.jpg`;
       out.thumbUrl = await sign(tk, 'image/jpeg', thumbSize);
       out.thumbPublicUrl = `${process.env.R2_PUBLIC_URL}/${tk}`;
     }

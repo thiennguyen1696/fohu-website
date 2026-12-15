@@ -12,6 +12,55 @@ service cloud.firestore {
     function hasContact(t) {
       return t.matches('.*[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9][ .-]?[0-9].*');
     }
+    // Kiểm tra URL ảnh minh họa đơn hàng: https://.../orders/<uid>/..., giới hạn độ dài và chặn duyệt thư mục (..)
+    function isValidOrderImg(url, uid) {
+      return url is string
+             && url.size() > 0 && url.size() <= 500
+             && url.matches('^https://.*/orders/' + uid + '/.+$')
+             && !url.matches('.*/(\\.\\.|%2[eE]%2[eE])(/.*|$)');
+    }
+    function isValidOrderImgs(imgs, uid) {
+      return imgs is list
+             && imgs.size() >= 1 && imgs.size() <= 6
+             && isValidOrderImg(imgs[0], uid)
+             && (imgs.size() < 2 || isValidOrderImg(imgs[1], uid))
+             && (imgs.size() < 3 || isValidOrderImg(imgs[2], uid))
+             && (imgs.size() < 4 || isValidOrderImg(imgs[3], uid))
+             && (imgs.size() < 5 || isValidOrderImg(imgs[4], uid))
+             && (imgs.size() < 6 || isValidOrderImg(imgs[5], uid));
+    }
+    // Xác thực dữ liệu công khai của đơn hàng khi tạo mới
+    function isValidOrderCreate(data) {
+      return data.keys().hasOnly(['uid', 'province', 'status', 'title', 'cname', 'applyCount', 'imgs', 'at'])
+             && data.keys().hasAll(['uid', 'province', 'status', 'title', 'cname', 'applyCount', 'imgs', 'at'])
+             && data.uid is string && data.uid == request.auth.uid
+             && data.province is string && data.province.size() > 0 && data.province.size() <= 60
+             && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+             && data.cname is string && data.cname.size() > 0 && data.cname.size() <= 60
+             && data.status == 'open'
+             && data.applyCount is int && data.applyCount == 0
+             && isValidOrderImgs(data.imgs, request.auth.uid)
+             && data.at == request.time;
+    }
+    // Xác thực cập nhật đơn hàng: chủ đơn đổi trạng thái / đóng đơn, hoặc đối tác ứng tuyển tăng applyCount thêm 1
+    function isValidOrderUpdate(o, next, prev) {
+      return (prev.uid == request.auth.uid && prev.get('status', 'open') != 'closed'
+              && ((next.diff(prev).affectedKeys().hasOnly(['status'])
+                    && next.status in ['open', 'filled'])
+                  // Đóng đơn: kèm đối tác đã nhận (nếu chọn, phải là người đã ứng tuyển) và thời điểm đóng
+                  || (next.diff(prev).affectedKeys().hasOnly(['status', 'partner', 'closedAt'])
+                    && next.status == 'closed'
+                    && next.closedAt == request.time
+                    && (!('partner' in next)
+                        || (next.partner is string && next.partner.size() > 0 && next.partner.size() <= 128
+                            && exists(/databases/$(db)/documents/orders/$(o)/applies/$(next.partner)))))))
+             || (next.diff(prev).affectedKeys().hasOnly(['applyCount'])
+                 && next.applyCount is int
+                 && next.applyCount == prev.get('applyCount', 0) + 1
+                 && prev.get('status', 'open') == 'open'
+                 && existsAfter(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid))
+                 && !exists(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid)));
+    }
 
     // Người dùng: KHÔNG được tự sửa plan / kyc (chỉ admin hoặc Firebase Console)
     match /users/{u} {
@@ -89,32 +138,18 @@ service cloud.firestore {
       }
     }
 
-    // Đơn hàng (khách đăng tìm artist): thông tin công khai chỉ gồm tỉnh/thành.
-    // Chi tiết + liên hệ nằm ở orders/{id}/private/info, chỉ chủ đơn hoặc đối tác đã "mở" mới đọc được.
+    // Đơn hàng (khách đăng tìm artist): thẻ công khai trên bảng tin gồm uid, province, status, title, cname, applyCount, imgs (1–6 ảnh R2), at.
+    // Chi tiết + liên hệ nhạy cảm (desc, phone, addr, budget, date, name) nằm riêng ở orders/{id}/private/info,
+    // chỉ chủ đơn hoặc đối tác đã "mở" (đã đăng nhập) mới đọc được.
     match /orders/{o} {
-      allow read: if signed();
-      allow create: if signed() && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.keys().hasOnly(['uid', 'province', 'status', 'title', 'cname', 'applyCount', 'at'])
-                    && request.resource.data.status == 'open' && request.resource.data.get('applyCount', 0) == 0
-                    && request.resource.data.get('title', '').size() <= 120 && request.resource.data.get('cname', '').size() <= 60;
+      // Thẻ đơn hàng công khai hiển thị trên Trang chủ cho cả khách chưa đăng nhập
+      allow read: if true;
+      allow create: if signed() && isValidOrderCreate(request.resource.data);
       // Đơn đã đóng được giữ lại làm lịch sử nên người dùng không xóa được; chỉ quản trị mới xóa.
       allow delete: if admin();
-      // Chủ đơn đổi trạng thái (đang tìm / đã tìm được); đối tác đã mở đơn chỉ được tăng số người ứng tuyển thêm 1,
+      // Chủ đơn đổi trạng thái (đang tìm / đã tìm được / đóng đơn); đối tác đã mở đơn chỉ được tăng số người ứng tuyển thêm 1,
       // và phải đi kèm việc tạo hồ sơ ứng tuyển của chính mình trong cùng thao tác.
-      allow update: if signed() && (
-        (resource.data.uid == request.auth.uid && resource.data.get('status', 'open') != 'closed'
-          && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-                && request.resource.data.status in ['open', 'filled'])
-              // Đóng đơn: kèm đối tác đã nhận (phải là người đã ứng tuyển) và thời điểm đóng
-              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'partner', 'closedAt'])
-                && request.resource.data.status == 'closed'
-                && (!('partner' in request.resource.data)
-                    || exists(/databases/$(db)/documents/orders/$(o)/applies/$(request.resource.data.partner))))))
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applyCount'])
-          && request.resource.data.get('applyCount', 0) == resource.data.get('applyCount', 0) + 1
-          && resource.data.get('status', 'open') == 'open'
-          && existsAfter(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid))
-          && !exists(/databases/$(db)/documents/orders/$(o)/applies/$(request.auth.uid))));
+      allow update: if signed() && isValidOrderUpdate(o, request.resource.data, resource.data);
 
       // Hồ sơ ứng tuyển: chỉ người đã mở đơn mới ứng tuyển được; chỉ chủ đơn và chính người ứng tuyển đọc được
       match /applies/{a} {
