@@ -768,6 +768,16 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 @media(max-width:800px){.lb .lbdl,.lb.pm .lbdl{top:calc(12px + env(safe-area-inset-top));left:auto;right:12px;z-index:6;background:#0007}.lb.hid:not(.vid) .lbdl{opacity:0;pointer-events:none}}
 .dl-prog{height:7px;border-radius:999px;background:var(--bd);overflow:hidden;margin:12px 0 8px}
 .dl-prog i{display:block;height:100%;background:var(--ac);border-radius:999px;transition:width .18s ease}
+/* Menu lựa chọn khi bấm dấu + */
+.cm-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.cm-opt{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:18px;border:1px solid var(--bd);background:rgba(255,255,255,.72);color:var(--tx);text-align:left;cursor:pointer;transition:transform .2s var(--ease-spring),background-color .18s ease,border-color .18s ease,box-shadow .2s ease}
+[data-theme=dark] .cm-opt{background:rgba(255,255,255,.06)}
+.cm-opt:active{transform:scale(.97)}
+@media(hover:hover){.cm-opt:hover{transform:translateY(-2px);background:rgba(255,255,255,.94);border-color:var(--ac);box-shadow:var(--sh-card)}[data-theme=dark] .cm-opt:hover{background:rgba(255,255,255,.12)}}
+.cm-ic{width:46px;height:46px;border-radius:15px;background:linear-gradient(180deg,#2F2F35 0%,#0A0A0D 100%);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.26)}
+[data-theme=dark] .cm-ic{background:linear-gradient(180deg,#FFFFFF 0%,#E5E5EA 100%);color:#000000}
+.cm-opt b{display:block;font-size:15px;line-height:1.3;margin-bottom:2px}
+.cm-opt small{display:block;font-size:12.5px;color:var(--mu);line-height:1.4;white-space:normal}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
@@ -1118,7 +1128,12 @@ const histBody=()=>{if(OH===null)return '<p style="color:var(--mu)">Đang tải�
   return `<div class="box oc" onclick="oClick('${o.id}')"><div class="oh"><div style="min-width:0"><b class="ot">${E(title)}</b><div class="os">${own?(o.partner?`Đối tác: <b>${E(ou.name||'')}</b>`:'Đã đóng, không chọn đối tác'):`Khách hàng: <b>${E(o.cname||ou.name||'')}</b>`} · Khu vực: <b>${E(o.province)}</b></div><div class="os2">Đã đóng ${o.closedAt?fdate(o.closedAt):''} · ${own?'Bạn là khách hàng':'Bạn đã nhận đơn này'}</div></div><span class="stt ok">Đã đóng</span></div>${oimgsHtml}
   ${canRate?`<div class="oa" onclick="event.stopPropagation()">${rated?`<span class="os2" style="display:flex;align-items:center;gap:6px">Bạn đã đánh giá ${stars(rated,14)} <b>${fmtStar(rated)}</b></span>`:`<button class="btn" onclick="reviewO('${o.id}','${other}',${own?1:0})">Đánh giá ${own?'đối tác':'khách hàng'}</button>`}</div>`:''}
   ${OO[o.id]&&pv?`<div class="od" onclick="event.stopPropagation()">${detInfo(pv)}</div>`:''}</div>`}).join('')||'<p style="color:var(--mu)">Chưa có đơn nào trong lịch sử.</p>'};
-const bottomBar=r=>{const t=(k,l)=>`<a class="bt${r===k?' on':''}" onclick="go('${k}')">${ICO[k]}<span>${l}</span>${k==='inbox'&&unrChats()?`<i class="nb">${unrChats()}</i>`:''}</a>`;return t('home','Trang chủ')+t('orders','Đơn hàng')+`<button class="bfab" onclick="compose()" aria-label="Đăng bài">${sv('<path d="M12 5v14M5 12h14"/>',26)}</button>`+t('inbox','Tin nhắn')+t('me','Cá nhân')};
+const openCreateMenu=()=>{if(need_login())return;modal(`<div class="cmp-h" style="margin-bottom:4px"><b>Bạn muốn đăng gì?</b><button class="cx" title="Đóng" onclick="closeM()">✕</button></div>
+ <div class="cm-list">
+  <button type="button" class="cm-opt" onclick="closeM();compose()"><span class="cm-ic">${AI.imgI}</span><div style="min-width:0;flex:1"><b>Đăng bài viết / hình ảnh / video</b><small>Chia sẻ ảnh, video, tác phẩm sáng tạo lên bảng tin FOHU.</small></div></button>
+  <button type="button" class="cm-opt" onclick="closeM();postOrder()"><span class="cm-ic">${ICO.orders}</span><div style="min-width:0;flex:1"><b>Đăng đơn hàng</b><small>Đăng nhu cầu tìm photographer, videographer, MUA, studio… kèm ảnh minh họa.</small></div></button>
+ </div>`)};
+const bottomBar=r=>{const t=(k,l)=>`<a class="bt${r===k?' on':''}" onclick="go('${k}')">${ICO[k]}<span>${l}</span>${k==='inbox'&&unrChats()?`<i class="nb">${unrChats()}</i>`:''}</a>`;return t('home','Trang chủ')+t('orders','Đơn hàng')+`<button class="bfab" onclick="openCreateMenu()" aria-label="Đăng bài hoặc đơn hàng">${sv('<path d="M12 5v14M5 12h14"/>',26)}</button>`+t('inbox','Tin nhắn')+t('me','Cá nhân')};
 let CFMR=null;
 // Hỏi xác nhận bằng hộp thoại của FOHU. Trả về true khi người dùng đồng ý, false khi bấm Hủy / bấm ra ngoài / nhấn Esc.
 const ask=(title,msg,ok='Đồng ý',o={})=>new Promise(res=>{if(CFMR)CFMR(false);CFMR=res;
@@ -1404,7 +1419,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='16-12-2026.4';
+const APP_VER='16-12-2026.5';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1588,7 +1603,7 @@ function drawNow(){Z=[];const r=route().split('/')[0];seoMeta(r);
  const sbEl=$('#sb');if(sbEl){const rtFull=route(),onMe=r==='me'||(au&&(rtFull==='u/'+au.uid||(me&&me.username&&rtFull.toLowerCase()==='@'+me.username.toLowerCase())));
   sbEl.innerHTML=`<button type="button" class="sbi${onMe?' on':''}" onclick="go('me')">${ICO.me}<span>Trang cá nhân</span></button><button type="button" class="sbi${r==='orders'||r==='jobs'?' on':''}" onclick="go('orders')">${ICO.orders}<span>Đơn hàng</span></button><button type="button" class="sbi${r==='partner'?' on':''}" onclick="go('partner')">${ICO.partner}<span>Đối tác</span></button>`}
  const na=$('#nav-act'),uc=unrChats(),un=unrN();
- if(na){na.innerHTML=au?`<a id="n-partner" class="m-only${r=='partner'?' on':''}" title="Đối tác" aria-label="Đối tác" onclick="go('partner')">${ICO.partner}</a><button id="nav-menu" class="hmb hmb-av d-only" title="Menu tài khoản" aria-label="Menu tài khoản" onmouseenter="dmHov(1)" onmouseleave="dmHov(0)" onclick="dmTog()">${av(me||{name:au?.displayName||'?',av:au?.photoURL||''},36)}</button><button id="n-inbox" class="hmb d-only${r=='inbox'?' open':''}" title="Tin nhắn" aria-label="Tin nhắn" onclick="go('inbox')">${ICO.inbox}${uc?`<span class="nb">${uc>9?'9+':uc}</span>`:''}</button><button id="bell" class="hmb${bellOpen?' open':''}" title="Thông báo" aria-label="Thông báo" onclick="toggleBell()">${ICO.bell}${un?`<span class="nb">${un>9?'9+':un}</span>`:''}</button><button class="btn d-only" onclick="compose()">+ Đăng</button>`:`<button class="btn lgb" onclick="login()"><span class="lgd">Đăng nhập Google</span><span class="lgm">Đăng nhập</span></button>`}
+ if(na){na.innerHTML=au?`<a id="n-partner" class="m-only${r=='partner'?' on':''}" title="Đối tác" aria-label="Đối tác" onclick="go('partner')">${ICO.partner}</a><button id="nav-menu" class="hmb hmb-av d-only" title="Menu tài khoản" aria-label="Menu tài khoản" onmouseenter="dmHov(1)" onmouseleave="dmHov(0)" onclick="dmTog()">${av(me||{name:au?.displayName||'?',av:au?.photoURL||''},36)}</button><button id="n-inbox" class="hmb d-only${r=='inbox'?' open':''}" title="Tin nhắn" aria-label="Tin nhắn" onclick="go('inbox')">${ICO.inbox}${uc?`<span class="nb">${uc>9?'9+':uc}</span>`:''}</button><button id="bell" class="hmb${bellOpen?' open':''}" title="Thông báo" aria-label="Thông báo" onclick="toggleBell()">${ICO.bell}${un?`<span class="nb">${un>9?'9+':un}</span>`:''}</button><button class="btn d-only" onclick="openCreateMenu()">+ Đăng</button>`:`<button class="btn lgb" onclick="login()"><span class="lgd">Đăng nhập Google</span><span class="lgm">Đăng nhập</span></button>`}
  const dmEl=$('#dm');if(dmEl)dmEl.innerHTML=au?dmPanel(r):'';
  $('#np').innerHTML=bellOpen&&au?notifPanel():'';
  $('#mp').innerHTML=au?mePanel():'';
@@ -2448,7 +2463,7 @@ const A={login,go,closeM,draw,
   const c=chats.find(x=>x.id===cid),other=c&&c.members.find(m=>m!==au.uid);
   if(other)pushNotify('inbox',[other],me?.name||'Tin nhắn mới',t.slice(0,120),'/inbox','chat_'+cid);
   notifyMentions(t,{source:'inbox',snippet:t,url:'/inbox',skipUid:other})}};
-Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,pickOrdF,rmOrdF,openHomeOrder,inbSearch,inbClr,inbPick,inbEnter,togHidChats,hideChat,delChat,dlCur,dlPost,dlAbort,cleanBudget,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt,epSync,epMoveImg,epRmImg,epPickThumb,saveEditPost});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
+Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,pickOrdF,rmOrdF,openHomeOrder,openCreateMenu,inbSearch,inbClr,inbPick,inbEnter,togHidChats,hideChat,delChat,dlCur,dlPost,dlAbort,cleanBudget,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt,epSync,epMoveImg,epRmImg,epPickThumb,saveEditPost});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(r=>{r.addEventListener('updatefound',()=>checkUpdate(true))}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate(true))}
 try{const u0=new URL(location.href);if(u0.searchParams.has('_v')){u0.searchParams.delete('_v');history.replaceState(null,'',u0.pathname+(u0.search||'')+(u0.hash||''))}
  if(localStorage.fohuLastVer&&localStorage.fohuLastVer!==APP_VER)setTimeout(()=>toast('FOHU đã cập nhật lên phiên bản mới nhất!'),900);
