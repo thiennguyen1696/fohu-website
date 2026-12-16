@@ -756,10 +756,19 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 .ch-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:12px;cursor:pointer;transition:background-color .15s ease}
 .ch-row:hover{background:var(--acs)}
 .ch-row.on{background:var(--bd)}
-.ch-acts{display:inline-flex;align-items:center;gap:2px;flex:none;opacity:.72;transition:opacity .15s ease}
-.ch-row:hover .ch-acts{opacity:1}
-.ch-acts .ib{padding:4px}
-.ch-acts .ib svg{width:16px;height:16px}
+.ch-acts{display:inline-flex;align-items:center;gap:8px;flex:none;opacity:1}
+.ch-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:none;transition:transform .16s var(--ease-spring),background-color .16s ease,border-color .16s ease,color .16s ease}
+.ch-btn svg{width:15px;height:15px;flex:none}
+.ch-btn:active{transform:scale(.93)}
+.ch-btn.hid{background:rgba(0,0,0,.075);border:1px solid rgba(0,0,0,.15);color:var(--tx)}
+[data-theme=dark] .ch-btn.hid{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#F5F5F7}
+.ch-btn.del{background:rgba(255,59,48,.13);border:1px solid rgba(255,59,48,.38);color:#D70015}
+[data-theme=dark] .ch-btn.del{background:rgba(255,69,58,.2);border-color:rgba(255,69,58,.45);color:#FF6961}
+@media(hover:hover){
+ .ch-btn.hid:hover{background:var(--ac);color:var(--onac);border-color:transparent}
+ .ch-btn.del:hover{background:#FF3B30;color:#FFFFFF;border-color:transparent}
+}
+.ch-row .ch-btn{height:30px;padding:0 9px;font-size:11.5px}
 .ch-hid-tog{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;background:var(--acs);color:var(--mu);font-size:12.5px;font-weight:600;cursor:pointer}
 .ch-hid-tog:hover{color:var(--tx)}
 .lbdl{z-index:2;position:absolute;top:14px;right:62px;width:40px;height:40px;border-radius:50%;border:0;background:#fff3;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(8px);transition:background-color .18s ease,transform .2s var(--ease-spring)}
@@ -778,12 +787,32 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 [data-theme=dark] .cm-ic{background:linear-gradient(180deg,#FFFFFF 0%,#E5E5EA 100%);color:#000000}
 .cm-opt b{display:block;font-size:15px;line-height:1.3;margin-bottom:2px}
 .cm-opt small{display:block;font-size:12.5px;color:var(--mu);line-height:1.4;white-space:normal}
+/* Menu 3 chấm nổi trên bài viết (#pmp) & bảng chia sẻ (#sh) */
+#pmp{display:none;position:fixed;z-index:115;min-width:210px;max-width:calc(100vw - 24px);padding:6px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.74) 100%);backdrop-filter:blur(32px) saturate(210%);-webkit-backdrop-filter:blur(32px) saturate(210%);border:1px solid rgba(255,255,255,.94);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 46px rgba(15,23,42,.16),inset 0 1.5px 0 rgba(255,255,255,.98);transform-origin:top right;animation:fohuPopDown .16s var(--ease-out)}
+[data-theme=dark] #pmp{background:linear-gradient(160deg,rgba(32,32,40,.9) 0%,rgba(20,20,26,.78) 100%);border-color:rgba(255,255,255,.16);box-shadow:0 18px 48px rgba(0,0,0,.7),inset 0 1.5px 0 rgba(255,255,255,.14)}
+#pmp.open{display:block}
+.pmi{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:12px;background:transparent;color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;transition:background-color .14s ease}
+.pmi svg{width:17px;height:17px;flex:none;color:var(--mu)}
+.pmi:hover{background:var(--acs)}.pmi:hover svg{color:var(--tx)}
+.pmi.dg{color:#D70015}.pmi.dg svg{color:#D70015}[data-theme=dark] .pmi.dg,[data-theme=dark] .pmi.dg svg{color:#FF6961}
+.pmi.dg:hover{background:rgba(255,59,48,.12)}
+.pm-sep{height:1px;background:var(--bd);margin:4px 6px}
+.pm-more{border-radius:50%;width:30px;height:30px;display:inline-flex!important;align-items:center;justify-content:center;transition:background-color .15s ease,transform .18s var(--ease-spring)}
+.pm-more:hover,.pm-more.on{background:var(--acs)}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.sh-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--bd);background:rgba(255,255,255,.72);color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;transition:transform .18s var(--ease-spring),background-color .16s ease,border-color .16s ease,box-shadow .18s ease}
+[data-theme=dark] .sh-btn{background:rgba(255,255,255,.06)}
+.sh-btn:active{transform:scale(.96)}
+@media(hover:hover){.sh-btn:hover{transform:translateY(-1.5px);background:rgba(255,255,255,.96);border-color:var(--ac);box-shadow:var(--sh-card)}[data-theme=dark] .sh-btn:hover{background:rgba(255,255,255,.12)}}
+.sh-ic{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.2px}
+.sh-btn span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:420px){.sh-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 </style></head><body>
 <nav id="nav"><div class="nav-l"><span class="brand" onclick="go('home')" role="link" aria-label="FOHU – Trang chủ"><img src="/fohu-logo-sm.png?v=3" alt="FOHU" height="28"></span><div id="nav-links" class="nav-links d-only"></div></div><div class="nav-sw"><div class="nav-sb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="gsearch" type="search" placeholder="Tìm bài viết, #hashtag, @username, đối tác…" autocomplete="off" oninput="onSearch(this.value)" onfocus="onSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchEnter()}"><button class="ib" id="gsc" hidden title="Xóa" onclick="clrSearch()">✕</button></div><div id="srp"></div></div><div id="nav-act"></div></nav><div class="shell"><aside id="sb" aria-label="Điều hướng chính"><button type="button" class="sbi" onclick="go('me')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Trang cá nhân</span></button><button type="button" class="sbi" onclick="go('orders')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg><span>Đơn hàng</span></button><button type="button" class="sbi" onclick="go('partner')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg><span>Đối tác</span></button></aside><main id="app"><section class="hero"><h1>FOHU – Nền tảng kết nối và chia sẻ media Việt Nam</h1><p>Nơi người Việt chia sẻ ảnh và video, kết nối với photographer, videographer, makeup artist, studio, cho thuê trang phục, AI artist và designer cho mọi dự án sáng tạo.</p><div class="hc"><button class="btn" onclick="login()">Đăng nhập với Google</button><a class="btn g" href="/about" data-r="about">Tìm hiểu thêm</a></div>
-<div class="hf"><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>Chia sẻ ảnh và video</h2><p>Đăng ảnh, video và Daily 24 giờ. Quan tâm những người sáng tạo bạn yêu thích để thấy tác phẩm của họ trước tiên.</p></div><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Tìm đối tác sáng tạo</h2><p>Xem hồ sơ, chuyên môn, khu vực hoạt động và đánh giá thực tế của photographer, videographer, makeup artist và nhiều nghề khác.</p></div><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>Đăng đơn, nhận đơn</h2><p>Khách hàng đăng nhu cầu, đối tác ứng tuyển. Thông tin liên hệ chỉ hiện khi đối tác mở đơn, giúp bạn tránh bị làm phiền.</p></div></div></section><noscript><p>Vui lòng bật JavaScript để sử dụng FOHU.</p></noscript></main></div><footer id="ft"><div class="fw"><div class="ft-top"><div class="ft-brand"><a class="fbrand" href="/" data-r="home" aria-label="FOHU – Trang chủ"><img src="/fohu-logo-sm.png?v=3" alt="FOHU" height="24"></a><span class="ft-slogan">Nền tảng kết nối và chia sẻ media Việt Nam</span></div><div class="fl2" role="navigation" aria-label="Chân trang"><a href="/about" data-r="about">Giới thiệu</a><a href="/support" data-r="support">Liên hệ &amp; Hỗ trợ</a><a href="/privacy" data-r="privacy">Chính sách bảo mật</a><a href="/terms" data-r="terms">Điều khoản sử dụng</a></div></div><div class="ft-bot"><span>© 2026 FOHU. Bảo lưu mọi quyền.</span><span class="ver">Phiên bản 16.12.2026</span></div></div></footer><div id="bb"></div><div id="toast"></div><div id="upd-bar"></div><div id="modal"></div><div id="cfm"></div><div id="lb"></div><div id="np"></div><div id="mp" onmouseenter="meHov(1)" onmouseleave="meHov(0)"></div><div id="dm" onmouseenter="dmHov(1)" onmouseleave="dmHov(0)"></div><div id="mnp"></div><div id="sv"></div>
+<div class="hf"><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>Chia sẻ ảnh và video</h2><p>Đăng ảnh, video và Daily 24 giờ. Quan tâm những người sáng tạo bạn yêu thích để thấy tác phẩm của họ trước tiên.</p></div><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Tìm đối tác sáng tạo</h2><p>Xem hồ sơ, chuyên môn, khu vực hoạt động và đánh giá thực tế của photographer, videographer, makeup artist và nhiều nghề khác.</p></div><div><h2><span class="hf-i" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>Đăng đơn, nhận đơn</h2><p>Khách hàng đăng nhu cầu, đối tác ứng tuyển. Thông tin liên hệ chỉ hiện khi đối tác mở đơn, giúp bạn tránh bị làm phiền.</p></div></div></section><noscript><p>Vui lòng bật JavaScript để sử dụng FOHU.</p></noscript></main></div><footer id="ft"><div class="fw"><div class="ft-top"><div class="ft-brand"><a class="fbrand" href="/" data-r="home" aria-label="FOHU – Trang chủ"><img src="/fohu-logo-sm.png?v=3" alt="FOHU" height="24"></a><span class="ft-slogan">Nền tảng kết nối và chia sẻ media Việt Nam</span></div><div class="fl2" role="navigation" aria-label="Chân trang"><a href="/about" data-r="about">Giới thiệu</a><a href="/support" data-r="support">Liên hệ &amp; Hỗ trợ</a><a href="/privacy" data-r="privacy">Chính sách bảo mật</a><a href="/terms" data-r="terms">Điều khoản sử dụng</a></div></div><div class="ft-bot"><span>© 2026 FOHU. Bảo lưu mọi quyền.</span><span class="ver">Phiên bản 16.12.2026</span></div></div></footer><div id="bb"></div><div id="toast"></div><div id="upd-bar"></div><div id="modal"></div><div id="cfm"></div><div id="lb"></div><div id="np"></div><div id="mp" onmouseenter="meHov(1)" onmouseleave="meHov(0)"></div><div id="dm" onmouseenter="dmHov(1)" onmouseleave="dmHov(0)"></div><div id="mnp"></div><div id="pmp" onmouseenter="pmKeep()" onmouseleave="pmLeave()"></div><div id="sv"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -993,8 +1022,8 @@ const renderSearch=()=>{const p=$('#srp');if(!p)return;const q=SQ.trim();if(!q){
  if(!h)h=`<div style="padding:14px;text-align:center;font-size:13px;color:var(--mu)">Không tìm thấy kết quả cho “${E(q)}”</div>`;
  p.innerHTML=h;p.classList.add('open')};
 const onSearch=v=>{SQ=v;const c=$('#gsc');if(c)c.hidden=!v.trim();if(!v.trim()){closeSearch();return}if(au){ensureDir();ensureOrders()}renderSearch()};
-document.addEventListener('keydown',e=>{if(SV){if(e.key==='Escape')closeSV();else if(e.key==='ArrowRight')svGo(1);else if(e.key==='ArrowLeft')svGo(-1);return}if(e.key==='Escape'){closeMnp();closeSearch();closeZ();if(!OB_OPEN)closeM();const d=$('#dm'),b=$('#nav-menu');if(d)d.classList.remove('open');if(b)b.classList.remove('open');if(bellOpen){bellOpen=false;draw()}}else if(GZ&&e.key==='ArrowLeft'&&!(e.target&&e.target.id==='gci'))gz(-1);else if(GZ&&e.key==='ArrowRight'&&!(e.target&&e.target.id==='gci'))gz(1)});
-document.addEventListener('click',e=>{if(bellOpen&&!e.target.closest('#np')&&!e.target.closest('#bell')&&!e.target.closest('#dm')){bellOpen=false;draw()}const m=$('#mp');if(m&&m.classList.contains('open')&&!e.target.closest('#mp')&&!e.target.closest('#n-me'))m.classList.remove('open');const d=$('#dm');if(d&&d.classList.contains('open')&&!e.target.closest('#dm')&&!e.target.closest('#nav-menu')){d.classList.remove('open');const b=$('#nav-menu');if(b)b.classList.remove('open')}if(!e.target.closest('.nav-sw'))closeSearch();if(!e.target.closest('#mnp')&&e.target!==MNP.el)closeMnp()});
+document.addEventListener('keydown',e=>{if(SV){if(e.key==='Escape')closeSV();else if(e.key==='ArrowRight')svGo(1);else if(e.key==='ArrowLeft')svGo(-1);return}if(e.key==='Escape'){closeMnp();closePmp();closeSearch();closeZ();if(!OB_OPEN)closeM();const d=$('#dm'),b=$('#nav-menu');if(d)d.classList.remove('open');if(b)b.classList.remove('open');if(bellOpen){bellOpen=false;draw()}}else if(GZ&&e.key==='ArrowLeft'&&!(e.target&&e.target.id==='gci'))gz(-1);else if(GZ&&e.key==='ArrowRight'&&!(e.target&&e.target.id==='gci'))gz(1)});
+document.addEventListener('click',e=>{if(bellOpen&&!e.target.closest('#np')&&!e.target.closest('#bell')&&!e.target.closest('#dm')){bellOpen=false;draw()}const m=$('#mp');if(m&&m.classList.contains('open')&&!e.target.closest('#mp')&&!e.target.closest('#n-me'))m.classList.remove('open');const d=$('#dm');if(d&&d.classList.contains('open')&&!e.target.closest('#dm')&&!e.target.closest('#nav-menu')){d.classList.remove('open');const b=$('#nav-menu');if(b)b.classList.remove('open')}if(!e.target.closest('#pmp')&&!e.target.closest('.pm-more'))closePmp();if(!e.target.closest('.nav-sw'))closeSearch();if(!e.target.closest('#mnp')&&e.target!==MNP.el)closeMnp()});
 const EMO=['😀','😁','😂','🤣','😊','😍','🥰','😘','😎','🤔','😢','😭','😡','😮','😱','😴','😉','🙂','😅','🥳','🤗','😇','😋','🙄','👍','👎','👏','🙏','💪','👌','✌️','🤝','🙌','👋','❤️','💔','🔥','✨','💯','🎉','🌹','☕','📸','🎬','🎨','💡','✅','⭐'];
 
 try{JSON.parse(localStorage.seenD||'[]').forEach(k=>seenD[k]=1)}catch(e){}
@@ -1398,7 +1427,10 @@ const AI={heart:f=>sv('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 
  qr:sv('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14h1"/>',18),
  dl:sv('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',20),
  eyeOff:sv('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>',18),
- eye:sv('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',18)};
+ eye:sv('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',18),
+ more:sv('<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',20),
+ ext:sv('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',16),
+ copy:sv('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',16)};
 const tms0=t=>typeof t==='number'?t:t&&t.toMillis?t.toMillis():0;
 const chatClrMs=c=>au?tms0(c?.clearedAt?.[au.uid]):0;
 const chatIsDel=c=>!!(au&&c?.deletedBy?.[au.uid]&&tms0(c.lastAt)<=chatClrMs(c));
@@ -1419,7 +1451,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='16-12-2026.5';
+const APP_VER='16-12-2026.6';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1619,7 +1651,7 @@ function drawNow(){Z=[];const r=route().split('/')[0];seoMeta(r);
 function pin(p,o={}){const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null,own=au&&au.uid===p.uid;
  return `<div class="pin">${safe(p.img)?`<div class="pw"><img class="im" loading="lazy" decoding="async" alt="${E((p.cap||'').slice(0,100))||'Ảnh trên FOHU'}" src="${safe(p.thumb)||p.img}" style="cursor:zoom-in" onclick="zoomI(${zk(p.img,false,list,p.id)})">${list?`<span class="mb">${AI.multi} ${list.length}</span>`:''}</div>`:isV(p.video)?`<div class="pw"><video class="im" src="${E(p.video)}${safe(p.thumb)?'':'#t=0.1'}"${safe(p.thumb)?` poster="${p.thumb}" preload="none"`:' preload="metadata"'} muted playsinline style="cursor:pointer" onclick="zoomI(${zk(p.video,true,null,p.id)})"></video><span class="pl"><i>${AI.play2}</i></span></div>`:''}<div class="bd"><p>${linkMentions(p.cap)}</p>${pmeta(p)}
  ${o.noAuthor?'':`<div class="au" onclick="nav('u/${p.uid}')">${av(u,26)}<span class="an">${E(u.name)}</span>${bdg(u.plan)}${FOL.has(p.uid)?'<span class="fl">Đang quan tâm</span>':au&&!own?`<span class="fb2" onclick="event.stopPropagation();toggleF('${p.uid}')">+ Quan tâm</span>`:''}</div>`}
- <div class="act"><span class="${liked?'lk':''}${liked&&popLikeId===p.id?' lk-pop':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span title="Chia sẻ" onclick="share('${p.id}')">${AI.share}</span><span title="Tải xuống (có watermark FOHU)" onclick="dlPost('${p.id}')">${AI.dl}</span>${au&&!own?`<span title="Nhắn tin" onclick="dm('${p.uid}')">${AI.send}</span>`:''}${o.hl?`<span title="${o.pinned?'Bỏ ghim khỏi mục nổi bật':'Ghim vào mục nổi bật'}" style="${o.pinned?'color:#F5B94A':''}" onclick="hlt('${p.id}')">${AI.star(!!o.pinned)}</span>`:''}<span class="sp"></span>${own?`<span title="Chỉnh sửa bài viết" onclick="editPost('${p.id}')">${AI.edit}</span><span title="Xóa bài" onclick="del('${p.id}')">${AI.trash}</span>`:''}</div>${n?`<div class="lc">${n} lượt thích</div>`:''}
+ <div class="act"><span class="${liked?'lk':''}${liked&&popLikeId===p.id?' lk-pop':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span class="sp"></span><span class="pm-more" title="Thêm tác vụ" onmouseenter="pmHov(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})" onmouseleave="pmLeave()" onclick="event.stopPropagation();pmTog(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})">${AI.more}</span></div>${n?`<div class="lc">${n} lượt thích</div>`:''}
  ${open[p.id]?`<div class="cm">${(C[p.id]||[]).map(c=>`<div><b>${E(U[c.uid]?.name||'')}</b>: ${linkMentions(c.t)}</div>`).join('')}<input placeholder="Viết bình luận… (@ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){cmt('${p.id}',this)}"></div>`:''}</div></div>`}
 const tagBar=(active='')=>{const ts=collectTags().slice(0,12);if(!ts.length)return '';
  return `<div class="tag-bar">${ts.map(t=>`<button type="button" class="tag-chip${t.k===active?' on':''}" onclick="openTag('${E(t.label)}')">#${E(t.label)} <small>${t.n}</small></button>`).join('')}</div>`};
@@ -1920,6 +1952,72 @@ const dlMedia=async(url,isVid=false)=>{
  }};
 const dlCur=()=>{if(!GZ||!GZ.src)return;dlMedia(GZ.src,!!GZ.v)};
 const dlPost=id=>{const p=findP(id);if(!p)return;const src=isV(p.video)?p.video:safe(p.img);if(src)dlMedia(src,isV(p.video))};
+/* ---- Menu 3 chấm bài viết (hover & chạm) & Bảng chia sẻ đa nền tảng ---- */
+let PMP_T=0,PMP_ID='',PMP_EL=null,SH_CTX=null;
+const closePmp=()=>{clearTimeout(PMP_T);PMP_ID='';if(PMP_EL)PMP_EL.classList.remove('on');PMP_EL=null;const p=$('#pmp');if(p){p.classList.remove('open');p.innerHTML=''}};
+const pmKeep=()=>clearTimeout(PMP_T);
+const pmLeave=()=>{clearTimeout(PMP_T);PMP_T=setTimeout(closePmp,200)};
+const pmOpen=(el,id,hl,pinned)=>{
+ const p=findP(id);if(!p||!el)return;
+ clearTimeout(PMP_T);if(PMP_EL&&PMP_EL!==el)PMP_EL.classList.remove('on');
+ PMP_ID=id;PMP_EL=el;el.classList.add('on');
+ const own=au&&au.uid===p.uid,box=$('#pmp');if(!box)return;
+ box.innerHTML=`
+  <button type="button" class="pmi" onclick="closePmp();share('${p.id}')">${AI.share}<span>Chia sẻ bài viết</span></button>
+  <button type="button" class="pmi" onclick="closePmp();dlPost('${p.id}')">${AI.dl}<span>Tải xuống (watermark)</span></button>
+  ${au&&!own?`<button type="button" class="pmi" onclick="closePmp();dm('${p.uid}')">${AI.send}<span>Nhắn tin tác giả</span></button>`:''}
+  ${hl?`<button type="button" class="pmi" onclick="closePmp();hlt('${p.id}')">${AI.star(!!pinned)}<span>${pinned?'Bỏ ghim nổi bật':'Ghim vào nổi bật'}</span></button>`:''}
+  ${own?`<div class="pm-sep"></div><button type="button" class="pmi" onclick="closePmp();editPost('${p.id}')">${AI.edit}<span>Chỉnh sửa bài viết</span></button><button type="button" class="pmi dg" onclick="closePmp();del('${p.id}')">${AI.trash}<span>Xóa bài viết</span></button>`:''}`;
+ box.classList.add('open');
+ const r=el.getBoundingClientRect(),bw=box.offsetWidth||215,bh=box.offsetHeight||160,vw=window.innerWidth||1200,vh=window.innerHeight||800;
+ let left=r.right-bw;if(left<8)left=Math.min(vw-bw-8,Math.max(8,r.left));
+ let top=r.bottom+6;if(top+bh>vh-12)top=Math.max(8,r.top-bh-6);
+ box.style.left=Math.round(left)+'px';box.style.top=Math.round(top)+'px';
+};
+const pmHov=(el,id,hl,pinned)=>{if(window.matchMedia&&!matchMedia('(hover:hover)').matches)return;pmOpen(el,id,hl,pinned)};
+const pmTog=(el,id,hl,pinned)=>{if(PMP_ID===id&&$('#pmp')?.classList.contains('open'))closePmp();else pmOpen(el,id,hl,pinned)};
+const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(er){}ta.remove();return ok}};
+const openShareSheet=(url,title='FOHU',text='')=>{
+ SH_CTX={url,title,text:text||title};
+ const canSys=typeof navigator!=='undefined'&&!!navigator.share;
+ modal(`<div class="cmp-h" style="margin-bottom:8px"><b>Chia sẻ</b><button class="cx" title="Đóng" onclick="closeM()">✕</button></div>
+  <div class="qr-url"><span>${E(url.replace(/^https?:\/\//,''))}</span><button type="button" class="btn sm" onclick="shDo('copy')">Sao chép</button></div>
+  <div class="sh-grid">
+   <button type="button" class="sh-btn" onclick="shDo('fb')"><span class="sh-ic" style="background:#1877F2">f</span><span>Facebook (Trang cá nhân)</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('msg')"><span class="sh-ic" style="background:linear-gradient(135deg,#00B2FF,#006AFF,#A033FF,#FF5280)">M</span><span>Messenger (Tin nhắn)</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('zalo')"><span class="sh-ic" style="background:#0068FF">Zalo</span><span>Chia sẻ qua Zalo</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('viber')"><span class="sh-ic" style="background:#7360F2">V</span><span>Chia sẻ qua Viber</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('tg')"><span class="sh-ic" style="background:#26A5E4">TG</span><span>Telegram</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('tab')"><span class="sh-ic" style="background:#111111">${AI.ext}</span><span>Mở trong tab mới</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('copy')"><span class="sh-ic" style="background:#55555A">${AI.copy}</span><span>Sao chép liên kết</span></button>
+   ${canSys?`<button type="button" class="sh-btn" onclick="shDo('sys')"><span class="sh-ic" style="background:#1D1D1F">${AI.share}</span><span>Ứng dụng khác…</span></button>`:''}
+  </div>`);
+};
+const shDo=async kind=>{
+ if(!SH_CTX)return;
+ const {url,title,text}=SH_CTX,eu=encodeURIComponent(url),et=encodeURIComponent(text),full=encodeURIComponent((text?text+' ':'')+url);
+ const isMob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+ if(kind==='copy'){await copyText(url);toast('Đã sao chép liên kết');return}
+ if(kind==='tab'){window.open(url,'_blank','noopener');closeM();return}
+ if(kind==='fb'){window.open(`https://www.facebook.com/sharer/sharer.php?u=${eu}&quote=${et}`,'_blank','noopener,width=640,height=620');closeM();return}
+ if(kind==='msg'){
+  if(isMob){location.href=`fb-messenger://share/?link=${eu}`;closeM();return}
+  await copyText(url);toast('Đã sao chép link – dán vào Messenger để gửi');window.open('https://www.messenger.com/','_blank','noopener');closeM();return}
+ if(kind==='zalo'){window.open(`https://zalo.me/share?url=${eu}&title=${et}`,'_blank','noopener');closeM();return}
+ if(kind==='viber'){location.href=`viber://forward?text=${full}`;closeM();return}
+ if(kind==='tg'){window.open(`https://t.me/share/url?url=${eu}&text=${et}`,'_blank','noopener');closeM();return}
+ if(kind==='sys'&&navigator.share){try{await navigator.share({title,text,url});closeM()}catch(e){}return}
+};
+const openUrlPost=async()=>{
+ try{const u0=new URL(location.href),pid=u0.searchParams.get('p');if(!pid)return;
+  u0.searchParams.delete('p');history.replaceState(null,'',u0.pathname+(u0.search||'')+(u0.hash||''));
+  let p=findP(pid);
+  if(!p){const s=await getDoc(doc(db,'posts',pid));if(s.exists()){p={id:s.id,...s.data()};PM[p.id]=p}}
+  if(!p||p.hiddenByPlan)return;
+  const list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null;
+  const idx=zk(safe(p.img)||p.video,!!p.video,list,p.id);zoomI(idx);
+ }catch(e){}
+};
 const inbMatches=raw=>{const q=String(raw||'').trim();if(!q)return [];const un=q.replace(/^@+/,'').toLowerCase(),k=strip(un);
  return DIR.filter(u=>u.uid&&u.uid!==au?.uid&&((u.username&&u.username.toLowerCase().includes(un))||(!q.startsWith('@')&&strip(u.name||'').includes(k))))
   .sort((a,b)=>((a.username?.toLowerCase()===un?0:1)-(b.username?.toLowerCase()===un?0:1))||((a.username?.toLowerCase().startsWith(un)?0:1)-(b.username?.toLowerCase().startsWith(un)?0:1))||((FOL.has(b.uid)?1:0)-(FOL.has(a.uid)?1:0))).slice(0,8)};
@@ -1957,10 +2055,10 @@ function inbox(){queueMicrotask(markSeen);queueMicrotask(ensureDir);queueMicrota
  const o=id=>chats.find(c=>c.id===id)?.members.find(m=>m!==au.uid),curChat=cid?chats.find(c=>c.id===cid):null,cu=cid?U[o(cid)]:null;
  const actChats=chats.filter(c=>!chatIsDel(c)&&!chatIsHid(c)).sort((a,b)=>tms0(b.lastAt)-tms0(a.lastAt));
  const hidChats=chats.filter(chatIsHid).sort((a,b)=>tms0(b.lastAt)-tms0(a.lastAt));
- const rowChat=(c,isH)=>{const u=U[o(c.id)];return `<div class="ch-row${c.id==cid?' on':''}" style="${unrOf(c)?'font-weight:700;':''}" onclick="openChat('${c.id}')">${av(u,32)}<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(u?.name)}</div>${u?.username?`<div style="font-size:11.5px;color:var(--mu);font-weight:400">@${E(u.username)}</div>`:''}</div>${unrOf(c)?'<span class="dt"></span>':''}<span class="ch-acts" onclick="event.stopPropagation()"><button type="button" class="ib" title="${isH?'Bỏ ẩn cuộc trò chuyện':'Ẩn cuộc trò chuyện'}" onclick="hideChat('${c.id}',${isH?0:1})">${isH?AI.eye:AI.eyeOff}</button><button type="button" class="ib" title="Xóa cuộc trò chuyện" onclick="delChat('${c.id}')">${AI.trash}</button></span></div>`};
+ const rowChat=(c,isH)=>{const u=U[o(c.id)];return `<div class="ch-row${c.id==cid?' on':''}" style="${unrOf(c)?'font-weight:700;':''}" onclick="openChat('${c.id}')">${av(u,32)}<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(u?.name)}</div>${u?.username?`<div style="font-size:11.5px;color:var(--mu);font-weight:400">@${E(u.username)}</div>`:''}</div>${unrOf(c)?'<span class="dt"></span>':''}<span class="ch-acts" onclick="event.stopPropagation()"><button type="button" class="ch-btn hid" title="${isH?'Bỏ ẩn cuộc trò chuyện':'Ẩn cuộc trò chuyện'}" onclick="hideChat('${c.id}',${isH?0:1})">${isH?AI.eye:AI.eyeOff}<span>${isH?'Hiện':'Ẩn'}</span></button><button type="button" class="ch-btn del" title="Xóa cuộc trò chuyện" onclick="delChat('${c.id}')">${AI.trash}<span>Xóa</span></button></span></div>`};
  const cm=chatClrMs(curChat),visMsgs=cm?msgs.filter(m=>!m.at||tms0(m.at)>cm):msgs,curHid=curChat&&chatIsHid(curChat);
  return `<h2 class="ptl">Tin nhắn</h2><div class="chat${cid?' open':''}"><div class="box cl" style="padding:10px"><div class="inb-sw"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="inb-q" type="search" value="${E(INB_Q)}" placeholder="Tìm @username để nhắn…" autocomplete="off" oninput="inbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();inbEnter()}"><button type="button" class="ib" id="inb-clr"${INB_Q.trim()?'':' hidden'} title="Xóa" onclick="inbClr()">✕</button></div><div class="inb-res" id="inb-res">${inbResHtml()}</div>${actChats.map(c=>rowChat(c,false)).join('')||'<span style="color:var(--mu);font-size:13px">Chưa có hội thoại. Nhập @username ở ô trên để bắt đầu nhắn tin.</span>'}${hidChats.length?`<button type="button" class="ch-hid-tog" onclick="togHidChats()"><span>Đã ẩn (${hidChats.length})</span><span>${INB_HID?'▴':'▾'}</span></button>${INB_HID?`<div style="margin-top:6px">${hidChats.map(c=>rowChat(c,true)).join('')}</div>`:''}`:''}</div>
- <div class="box cv">${cid?`<div class="ch"><button class="ib bk" title="Quay lại" onclick="closeChat()">${AI.back}</button>${av(cu,32)}<div style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(cu?.name)}</b>${cu?.username?`<small style="color:var(--mu);font-size:12px">@${E(cu.username)}</small>`:''}</div><button type="button" class="ib" title="${curHid?'Bỏ ẩn cuộc trò chuyện':'Ẩn cuộc trò chuyện'}" onclick="hideChat('${cid}',${curHid?0:1})">${curHid?AI.eye:AI.eyeOff}</button><button type="button" class="ib" title="Xóa cuộc trò chuyện" onclick="delChat('${cid}')">${AI.trash}</button></div><div class="mg">${visMsgs.map(m=>`<div class="msg ${m.from===au.uid?'me':''}">${linkMentions(m.t)}</div>`).join('')||'<div style="color:var(--mu);font-size:13px;text-align:center;padding:24px 0">Bắt đầu cuộc trò chuyện…</div>'}</div><div class="mrow"><div class="emp" id="emp" hidden>${EMO.map(e=>`<span onclick="addEm('${e}')">${e}</span>`).join('')}</div><button class="ib" title="Biểu tượng cảm xúc" onclick="togEm()">${AI.smile}</button><input id="mi" placeholder="Nhập tin nhắn… (gõ @ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){send(this)}"><button class="ib" title="Gửi" onclick="sendBtn()">${AI.send}</button></div>`:'<span style="color:var(--mu)">Chọn một hội thoại hoặc tìm @username bên trái để nhắn tin</span>'}</div></div>`}
+ <div class="box cv">${cid?`<div class="ch"><button class="ib bk" title="Quay lại" onclick="closeChat()">${AI.back}</button>${av(cu,32)}<div style="min-width:0;flex:1"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(cu?.name)}</b>${cu?.username?`<small style="color:var(--mu);font-size:12px">@${E(cu.username)}</small>`:''}</div><span class="ch-acts"><button type="button" class="ch-btn hid" title="${curHid?'Bỏ ẩn cuộc trò chuyện':'Ẩn cuộc trò chuyện'}" onclick="hideChat('${cid}',${curHid?0:1})">${curHid?AI.eye:AI.eyeOff}<span>${curHid?'Hiện':'Ẩn'}</span></button><button type="button" class="ch-btn del" title="Xóa cuộc trò chuyện" onclick="delChat('${cid}')">${AI.trash}<span>Xóa</span></button></span></div><div class="mg">${visMsgs.map(m=>`<div class="msg ${m.from===au.uid?'me':''}">${linkMentions(m.t)}</div>`).join('')||'<div style="color:var(--mu);font-size:13px;text-align:center;padding:24px 0">Bắt đầu cuộc trò chuyện…</div>'}</div><div class="mrow"><div class="emp" id="emp" hidden>${EMO.map(e=>`<span onclick="addEm('${e}')">${e}</span>`).join('')}</div><button class="ib" title="Biểu tượng cảm xúc" onclick="togEm()">${AI.smile}</button><input id="mi" placeholder="Nhập tin nhắn… (gõ @ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){send(this)}"><button class="ib" title="Gửi" onclick="sendBtn()">${AI.send}</button></div>`:'<span style="color:var(--mu)">Chọn một hội thoại hoặc tìm @username bên trái để nhắn tin</span>'}</div></div>`}
 function settings(){
  const pSt=!PUSH.supported?(PUSH.isIOS&&!PUSH.isStandalone?'Cần thêm FOHU vào MH chính trên iPhone':'Không hỗ trợ'):PUSH.perm==='denied'?'Đã bị chặn trên trình duyệt':PUSH.enabled?'Đang bật trên thiết bị này':'Chưa bật';
  const pf=(k,l)=>`<label class="ck" style="padding:8px 2px;display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" style="width:auto" ${prefOf(k)?'checked':''} onchange="setNP('${k}',this.checked)"> ${l}</label>`;
@@ -2074,7 +2172,7 @@ const A={login,go,closeM,draw,
  like:async id=>{if(need_login())return;const p=findP(id),l=(p.likedBy||[]).includes(au.uid);if(!l){popLikeId=id;clearTimeout(popLikeT);popLikeT=setTimeout(()=>{popLikeId=''},600)}await updateDoc(doc(db,'posts',id),{likedBy:l?arrayRemove(au.uid):arrayUnion(au.uid)});if(!l&&p.uid!==au.uid){setDoc(doc(db,'users',p.uid,'notifs','like_'+id+'_'+au.uid),{type:'like',from:au.uid,postId:id,read:false,at:serverTimestamp()}).catch(()=>{});pushNotify('like',[p.uid],`${me?.name||'Ai đó'} đã thích bài viết của bạn`,(p.cap||'').slice(0,80),'/','like_'+id)}},
  toggleC:id=>{if(!au)return login();open[id]=!open[id];if(open[id])subC(id);draw()},
  cmt:async(id,el)=>{if(need_login())return;const t=el.value.trim();if(!t)return;el.value='';closeMnp();await addDoc(collection(db,'posts',id,'comments'),{uid:au.uid,t,at:serverTimestamp()});const pp=findP(id);if(pp&&pp.uid!==au.uid){addDoc(collection(db,'users',pp.uid,'notifs'),{type:'comment',from:au.uid,postId:id,text:t.slice(0,80),read:false,at:serverTimestamp()}).catch(()=>{});pushNotify('comment',[pp.uid],`${me?.name||'Ai đó'} đã bình luận`,t.slice(0,100),'/','cmt_'+id)}notifyMentions(t,{source:'comment',postId:id,snippet:t,url:'/'})},
- share:id=>{navigator.clipboard?.writeText(location.origin+'/#home');toast('Đã sao chép liên kết')},
+ share:id=>{const p=findP(id),url=location.origin+'/?p='+encodeURIComponent(id),cap=(p&&p.cap)?p.cap.slice(0,110):'Xem tác phẩm trên FOHU';openShareSheet(url,'FOHU – Tác phẩm sáng tạo',cap)},
  del:async id=>{if(!await ask('Xóa bài viết?','Bài viết cùng ảnh/video sẽ bị xóa vĩnh viễn và không thể khôi phục.','Xóa bài',{danger:1}))return;const p=findP(id);await deleteDoc(doc(db,'posts',id));
   if(MEDIA_BASE&&p){const keys=[p.img,p.thumb,p.video].filter(isM).map(u=>u.slice(MEDIA_BASE.length+1));if(keys.length)api('/api/delete',{keys}).catch(()=>{})}},
  out:async()=>{if(!await ask('Đăng xuất?','Bạn có chắc muốn đăng xuất khỏi FOHU không?','Đăng xuất'))return;await signOut(auth);DR=newDR();DRU='';go('home')},
@@ -2262,11 +2360,9 @@ const A={login,go,closeM,draw,
   if(!await ask('Hủy gói đối tác?',`Tài khoản của bạn sẽ chuyển từ gói ${PL[me.plan]} về gói Free ngay lập tức. Toàn bộ ảnh/video ngoài phạm vi Free sẽ được tạm ẩn (và mở lại khi bạn gia hạn).`,'Xác nhận hủy gói',{danger:1}))return;
   try{const r=await api('/api/usage',{action:'cancelPlan'});const h=r&&r.hiddenCount?r.hiddenCount:0;toast(h?`Đã hủy gói đối tác. ${h} bài viết/media ngoài phạm vi Free đã được tạm ẩn và sẽ mở lại khi gia hạn.`:'Đã hủy gói đối tác. Tài khoản đã chuyển về gói Free.');draw()}
   catch(x){toast('Không thể hủy gói: '+x.code)}},
- shareProfile:async uid=>{const u=U[uid]||(au&&au.uid===uid?me:{});const url=profileUrl(u,uid);
+ shareProfile:uid=>{const u=U[uid]||(au&&au.uid===uid?me:{});const url=profileUrl(u,uid);
   const title=(u&&u.name?u.name+' trên FOHU':'Trang cá nhân FOHU');
-  if(navigator.share){try{await navigator.share({title,text:'Xem hồ sơ sáng tạo trên FOHU',url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(url);toast('Đã sao chép liên kết trang cá nhân')}
-  catch(e){const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Đã sao chép liên kết trang cá nhân')}catch(x){toast(url)}t.remove()}},
+  openShareSheet(url,title,'Xem hồ sơ sáng tạo trên FOHU')},
  openQR:uid=>{const u=U[uid]||(au&&au.uid===uid?me:{})||{};const url=profileUrl(u,uid);const fname=('fohu-qr-'+(u.username||uid)).replace(/[^a-zA-Z0-9_-]/g,'');
   modal(`<div class="qr-w"><div class="cmp-h" style="margin-bottom:12px"><b>Mã QR trang cá nhân</b><button class="cx" title="Đóng" onclick="closeM()">✕</button></div>
    <canvas id="qr-cv" class="qr-cv" width="600" height="760"></canvas>
@@ -2463,7 +2559,7 @@ const A={login,go,closeM,draw,
   const c=chats.find(x=>x.id===cid),other=c&&c.members.find(m=>m!==au.uid);
   if(other)pushNotify('inbox',[other],me?.name||'Tin nhắn mới',t.slice(0,120),'/inbox','chat_'+cid);
   notifyMentions(t,{source:'inbox',snippet:t,url:'/inbox',skipUid:other})}};
-Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,pickOrdF,rmOrdF,openHomeOrder,openCreateMenu,inbSearch,inbClr,inbPick,inbEnter,togHidChats,hideChat,delChat,dlCur,dlPost,dlAbort,cleanBudget,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt,epSync,epMoveImg,epRmImg,epPickThumb,saveEditPost});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
+Object.assign(window,A,{cfmDone,lbTs,lbTm,lbTe,gSheet,mlock,fpv,zoomI,closeZ,setTh,gz,svGo,closeSV,skLim,nav,meHov,meGo,dmHov,dmTog,dmGo,onSearch,clrSearch,closeSearch,goSearchPost,goSearchOrder,openMention,mnpInput,mnpKey,pickMnp,closeMnp,enablePush,disablePush,dismissPushBanner,pickRvF,rmRvF,pickOrdF,rmOrdF,openHomeOrder,openCreateMenu,inbSearch,inbClr,inbPick,inbEnter,togHidChats,hideChat,delChat,dlCur,dlPost,dlAbort,pmHov,pmTog,pmKeep,pmLeave,closePmp,shDo,cleanBudget,dsDown,renderDS,svTogMute,svOpenMention,openOnboard,obSetRole,obTogSkill,obPickAv,saveOnboard,skipOnboard,applyUpdate,dismissUpdate,checkUpdate,ask,toast,closeM,go,login,cleanUn,openTag,searchEnter,composeWithTag,ugDown,vtSeek,vtJump,vtUseFrame,vtPickImg,bioCnt,epSync,epMoveImg,epRmImg,epPickThumb,saveEditPost});window.addEventListener('hashchange',draw);window.addEventListener('popstate',draw);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(r=>{r.addEventListener('updatefound',()=>checkUpdate(true))}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate(true))}
 try{const u0=new URL(location.href);if(u0.searchParams.has('_v')){u0.searchParams.delete('_v');history.replaceState(null,'',u0.pathname+(u0.search||'')+(u0.hash||''))}
  if(localStorage.fohuLastVer&&localStorage.fohuLastVer!==APP_VER)setTimeout(()=>toast('FOHU đã cập nhật lên phiên bản mới nhất!'),900);
@@ -2476,6 +2572,7 @@ window.addEventListener('focus',()=>checkUpdate());
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-r]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.button===0){e.preventDefault();nav(a.dataset.r)}});
 if(location.hash.length>1&&(!location.pathname||location.pathname==='/')){try{history.replaceState(null,'','/'+location.hash.slice(1))}catch(e){}}  // liên kết cũ dạng /#orders tự chuyển sang /orders
 setTimeout(()=>{if(!bootOk()){bootForce=true;draw()}},5000); // phòng khi mạng chậm: sau 5 giây vẫn hiển thị trang
+setTimeout(openUrlPost,400);
 if(window.visualViewport){let vvMax=window.innerHeight||0;const syncVV=()=>{const vv=window.visualViewport;if(!vv)return;if(vv.height>vvMax)vvMax=vv.height;const kb=(vvMax-vv.height)>140&&vv.width<=720;const de=document.documentElement;de.style.setProperty('--vvh',Math.round(vv.height)+'px');de.style.setProperty('--vvt',Math.round(vv.offsetTop)+'px');de.classList.toggle('kb-open',kb);if(de.classList.contains('in-chat')){const m=$('.mg');if(m)m.scrollTop=m.scrollHeight}};visualViewport.addEventListener('resize',syncVV);visualViewport.addEventListener('scroll',syncVV);syncVV()}
 draw();
 </script></body></html>
