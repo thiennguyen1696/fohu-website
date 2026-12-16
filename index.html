@@ -247,9 +247,9 @@ button,a{touch-action:manipulation}
  .ph>.av{width:84px;height:84px}.ph .pn{padding-top:44px}.ph .pn h2{font-size:19px}
  .st2{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0;padding:10px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu);text-align:center}
  .st2 span{display:flex;flex-direction:column;align-items:center}.st2 b{font-size:18px;color:var(--tx)}
- .ph>.pbt{margin-top:0}.pbt .btn{flex:1;text-align:center}.pbt .btn[aria-label]{flex:none}
+ .ph>.pbt{margin-top:0;flex-wrap:wrap}.pbt .btn{flex:1 1 auto;text-align:center}.pbt .btn[aria-label]{flex:none}
  .pc{padding:12px 2px 0}.grid{gap:2px}.ptabs{gap:20px}
- .oa .btn{flex:1;text-align:center}
+ .oa .btn{flex:1 1 auto;text-align:center}
  .chat{display:block;min-height:0}.chat.open>.cl{display:none}.chat:not(.open)>.cv{display:none}
  .chat .cv{height:calc(100vh - 210px);height:calc(100dvh - 210px - env(safe-area-inset-bottom));padding:10px 12px}
  .bk{display:flex}.mg{max-height:none;min-height:0}
@@ -1404,7 +1404,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='16-12-2026.3';
+const APP_VER='16-12-2026.4';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
