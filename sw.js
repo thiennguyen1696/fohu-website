@@ -20,8 +20,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: n.icon || '/icon-192.png?v=2',
-      badge: n.badge || '/fohu-icon.png?v=2',
+      icon: n.icon || '/icon-192.png?v=3',
+      badge: n.badge || '/fohu-icon.png?v=3',
       tag,
       data: { url },
     })
