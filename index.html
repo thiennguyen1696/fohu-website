@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website"><meta property="og:site_name" content="FOHU"><meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="FOHU – Nền tảng kết nối và chia sẻ media Việt Nam"><meta property="og:description" content="FOHU là mạng xã hội ảnh và video của người Việt: chia sẻ tác phẩm, tìm photographer, videographer, makeup artist, studio, cho thuê trang phục, AI artist, designer và đăng đơn tìm đối tác sáng tạo.">
-<meta property="og:url" content="https://fohu.asia/"><meta property="og:image" content="https://fohu.asia/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="FOHU – Nền tảng kết nối và chia sẻ media Việt Nam"><meta name="twitter:description" content="FOHU là mạng xã hội ảnh và video của người Việt: chia sẻ tác phẩm, tìm photographer, videographer, makeup artist, studio, cho thuê trang phục, AI artist, designer và đăng đơn tìm đối tác sáng tạo."><meta name="twitter:image" content="https://fohu.asia/og-image.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"FOHU","url":"https://fohu.asia/","logo":"https://fohu.asia/fohu-logo.png"},{"@type":"WebSite","name":"FOHU","url":"https://fohu.asia/","inLanguage":"vi"}]}</script>
+<meta property="og:url" content="https://fohu.asia/"><meta property="og:image" content="https://fohu.asia/og-image.png?v=4"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="FOHU – Nền tảng kết nối và chia sẻ media Việt Nam">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="FOHU – Nền tảng kết nối và chia sẻ media Việt Nam"><meta name="twitter:description" content="FOHU là mạng xã hội ảnh và video của người Việt: chia sẻ tác phẩm, tìm photographer, videographer, makeup artist, studio, cho thuê trang phục, AI artist, designer và đăng đơn tìm đối tác sáng tạo."><meta name="twitter:image" content="https://fohu.asia/og-image.png?v=4">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"FOHU","url":"https://fohu.asia/","logo":"https://fohu.asia/fohu-logo.png?v=3"},{"@type":"WebSite","name":"FOHU","url":"https://fohu.asia/","inLanguage":"vi"}]}</script>
 <script>try{if(localStorage.fohuLi)document.documentElement.className='li';if(localStorage.th){document.documentElement.dataset.theme=localStorage.th;if(localStorage.th==='dark')document.querySelector('meta[name=theme-color]').content='#000000'}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest?v=3">
@@ -757,19 +757,21 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 .ch-row:hover{background:var(--acs)}
 .ch-row.on{background:var(--bd)}
 .ch-acts{display:inline-flex;align-items:center;gap:8px;flex:none;opacity:1}
-.ch-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:none;transition:transform .16s var(--ease-spring),background-color .16s ease,border-color .16s ease,color .16s ease}
+.ch-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;flex:none;backdrop-filter:blur(18px) saturate(200%);-webkit-backdrop-filter:blur(18px) saturate(200%);transition:transform .18s var(--ease-spring),background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease}
 .ch-btn svg{width:15px;height:15px;flex:none}
 .ch-btn:active{transform:scale(.93)}
-.ch-btn.hid{background:rgba(0,0,0,.075);border:1px solid rgba(0,0,0,.15);color:var(--tx)}
-[data-theme=dark] .ch-btn.hid{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#F5F5F7}
-.ch-btn.del{background:rgba(255,59,48,.13);border:1px solid rgba(255,59,48,.38);color:#D70015}
-[data-theme=dark] .ch-btn.del{background:rgba(255,69,58,.2);border-color:rgba(255,69,58,.45);color:#FF6961}
+.ch-btn.hid{background:linear-gradient(160deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.56) 100%);border:1px solid rgba(255,255,255,.92);color:var(--tx);box-shadow:0 0 0 1px rgba(0,0,0,.075),0 4px 12px rgba(15,23,42,.075),inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(0,0,0,.04)}
+[data-theme=dark] .ch-btn.hid{background:linear-gradient(160deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.07) 100%);border-color:rgba(255,255,255,.22);color:#F5F5F7;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(255,255,255,.2)}
+.ch-btn.del{background:linear-gradient(160deg,rgba(255,75,68,.24) 0%,rgba(255,45,60,.11) 100%);border:1px solid rgba(255,59,48,.34);color:#D70015;box-shadow:0 4px 12px rgba(255,59,48,.14),inset 0 1.5px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(215,0,21,.08)}
+[data-theme=dark] .ch-btn.del{background:linear-gradient(160deg,rgba(255,69,58,.32) 0%,rgba(255,45,60,.14) 100%);border-color:rgba(255,105,97,.42);color:#FF6961;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(255,180,175,.22)}
 @media(hover:hover){
- .ch-btn.hid:hover{background:var(--ac);color:var(--onac);border-color:transparent}
- .ch-btn.del:hover{background:#FF3B30;color:#FFFFFF;border-color:transparent}
+ .ch-btn.hid:hover{transform:translateY(-1px);background:linear-gradient(180deg,#2F2F35 0%,#0A0A0D 100%);color:#FFFFFF;border-color:transparent;box-shadow:0 6px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28)}
+ [data-theme=dark] .ch-btn.hid:hover{background:linear-gradient(180deg,#FFFFFF 0%,#E5E5EA 100%);color:#000000;box-shadow:0 6px 16px rgba(255,255,255,.16)}
+ .ch-btn.del:hover{transform:translateY(-1px);background:linear-gradient(180deg,#FF524A 0%,#D70015 100%);color:#FFFFFF;border-color:transparent;box-shadow:0 6px 16px rgba(255,59,48,.34),inset 0 1px 0 rgba(255,255,255,.35)}
 }
-.ch-row .ch-btn{height:30px;padding:0 9px;font-size:11.5px}
-.ch-hid-tog{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;background:var(--acs);color:var(--mu);font-size:12.5px;font-weight:600;cursor:pointer}
+.ch-row .ch-btn{height:30px;padding:0 10px;font-size:11.5px}
+.ch-hid-tog{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;padding:8px 12px;border:1px solid rgba(255,255,255,.88);border-radius:999px;background:linear-gradient(160deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.48) 100%);backdrop-filter:blur(16px) saturate(190%);-webkit-backdrop-filter:blur(16px) saturate(190%);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 3px 10px rgba(15,23,42,.05),inset 0 1.5px 0 rgba(255,255,255,.95);color:var(--mu);font-size:12.5px;font-weight:600;cursor:pointer;transition:color .16s ease,box-shadow .16s ease}
+[data-theme=dark] .ch-hid-tog{background:linear-gradient(160deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.05) 100%);border-color:rgba(255,255,255,.16);box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
 .ch-hid-tog:hover{color:var(--tx)}
 .lbdl{z-index:2;position:absolute;top:14px;right:62px;width:40px;height:40px;border-radius:50%;border:0;background:#fff3;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;backdrop-filter:blur(8px);transition:background-color .18s ease,transform .2s var(--ease-spring)}
 .lb.pm .lbdl{right:auto;left:62px}
@@ -799,12 +801,13 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 .pm-sep{height:1px;background:var(--bd);margin:4px 6px}
 .pm-more{border-radius:50%;width:30px;height:30px;display:inline-flex!important;align-items:center;justify-content:center;transition:background-color .15s ease,transform .18s var(--ease-spring)}
 .pm-more:hover,.pm-more.on{background:var(--acs)}
-.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.sh-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--bd);background:rgba(255,255,255,.72);color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;transition:transform .18s var(--ease-spring),background-color .16s ease,border-color .16s ease,box-shadow .18s ease}
-[data-theme=dark] .sh-btn{background:rgba(255,255,255,.06)}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.sh-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px 9px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(160deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.58) 100%);backdrop-filter:blur(16px) saturate(190%);-webkit-backdrop-filter:blur(16px) saturate(190%);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 4px 12px rgba(15,23,42,.06),inset 0 1.5px 0 rgba(255,255,255,.95);color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;transition:transform .18s var(--ease-spring),background .16s ease,border-color .16s ease,box-shadow .18s ease}
+[data-theme=dark] .sh-btn{background:linear-gradient(160deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.05) 100%);border-color:rgba(255,255,255,.16);box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)}
 .sh-btn:active{transform:scale(.96)}
-@media(hover:hover){.sh-btn:hover{transform:translateY(-1.5px);background:rgba(255,255,255,.96);border-color:var(--ac);box-shadow:var(--sh-card)}[data-theme=dark] .sh-btn:hover{background:rgba(255,255,255,.12)}}
-.sh-ic{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.2px}
+@media(hover:hover){.sh-btn:hover{transform:translateY(-1.5px);background:rgba(255,255,255,.96);border-color:var(--ac);box-shadow:var(--sh-card)}[data-theme=dark] .sh-btn:hover{background:rgba(255,255,255,.16)}}
+.sh-ic{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.2px;box-shadow:0 4px 12px rgba(0,0,0,.16),inset 0 1.5px 0 rgba(255,255,255,.36)}
+.sh-ic svg{width:17px;height:17px}
 .sh-btn span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:420px){.sh-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){
@@ -1451,7 +1454,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='16-12-2026.6';
+const APP_VER='16-12-2026.7';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1985,9 +1988,9 @@ const openShareSheet=(url,title='FOHU',text='')=>{
   <div class="sh-grid">
    <button type="button" class="sh-btn" onclick="shDo('fb')"><span class="sh-ic" style="background:#1877F2">f</span><span>Facebook (Trang cá nhân)</span></button>
    <button type="button" class="sh-btn" onclick="shDo('msg')"><span class="sh-ic" style="background:linear-gradient(135deg,#00B2FF,#006AFF,#A033FF,#FF5280)">M</span><span>Messenger (Tin nhắn)</span></button>
-   <button type="button" class="sh-btn" onclick="shDo('zalo')"><span class="sh-ic" style="background:#0068FF">Zalo</span><span>Chia sẻ qua Zalo</span></button>
-   <button type="button" class="sh-btn" onclick="shDo('viber')"><span class="sh-ic" style="background:#7360F2">V</span><span>Chia sẻ qua Viber</span></button>
-   <button type="button" class="sh-btn" onclick="shDo('tg')"><span class="sh-ic" style="background:#26A5E4">TG</span><span>Telegram</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('zalo')"><span class="sh-ic" style="background:#0068FF;font-size:10.5px">Zalo</span><span>Zalo (Tin nhắn)</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('viber')"><span class="sh-ic" style="background:#7360F2">V</span><span>Viber (Tin nhắn)</span></button>
+   <button type="button" class="sh-btn" onclick="shDo('tg')"><span class="sh-ic" style="background:#26A5E4;font-size:11.5px">TG</span><span>Telegram</span></button>
    <button type="button" class="sh-btn" onclick="shDo('tab')"><span class="sh-ic" style="background:#111111">${AI.ext}</span><span>Mở trong tab mới</span></button>
    <button type="button" class="sh-btn" onclick="shDo('copy')"><span class="sh-ic" style="background:#55555A">${AI.copy}</span><span>Sao chép liên kết</span></button>
    ${canSys?`<button type="button" class="sh-btn" onclick="shDo('sys')"><span class="sh-ic" style="background:#1D1D1F">${AI.share}</span><span>Ứng dụng khác…</span></button>`:''}
@@ -2003,7 +2006,9 @@ const shDo=async kind=>{
  if(kind==='msg'){
   if(isMob){location.href=`fb-messenger://share/?link=${eu}`;closeM();return}
   await copyText(url);toast('Đã sao chép link – dán vào Messenger để gửi');window.open('https://www.messenger.com/','_blank','noopener');closeM();return}
- if(kind==='zalo'){window.open(`https://zalo.me/share?url=${eu}&title=${et}`,'_blank','noopener');closeM();return}
+ if(kind==='zalo'){
+  if(isMob){window.open(`https://zalo.me/share?url=${eu}&title=${et}`,'_blank','noopener');closeM();return}
+  await copyText(url);toast('Đã sao chép link – chọn cuộc trò chuyện Zalo để gửi');window.open('https://chat.zalo.me/','_blank','noopener');closeM();return}
  if(kind==='viber'){location.href=`viber://forward?text=${full}`;closeM();return}
  if(kind==='tg'){window.open(`https://t.me/share/url?url=${eu}&text=${et}`,'_blank','noopener');closeM();return}
  if(kind==='sys'&&navigator.share){try{await navigator.share({title,text,url});closeM()}catch(e){}return}
