@@ -2,7 +2,7 @@
 // Không lưu IP, tên, email. Chỉ đếm theo ngày: lượt xem, khách truy cập, thiết bị, nguồn, trang.
 const { init } = require('./_admin');
 
-const ROUTES = new Set(['home', 'about', 'privacy', 'terms', 'support', 'partner', 'orders', 'inbox', 'settings', 'me', 'profile']);
+const ROUTES = new Set(['home', 'about', 'privacy', 'terms', 'support', 'partner', 'orders', 'inbox', 'settings', 'me', 'profile', 'insights']);
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|monitor|lighthouse|headless|curl|wget|python-requests|httpclient/i;
 const vnDay = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
 

@@ -60,6 +60,7 @@ module.exports = async (req, res) => {
         video: p.video || '', hasVideo: !!p.hasVideo,
         loc: p.loc || '', locAddr: p.locAddr || '', locId: p.locId || '', feel: p.feel || null,
         likedBy: Array.isArray(p.likedBy) ? p.likedBy : [],
+        views: Number(p.views || 0), reach: Number(p.reach || 0), views3s: Number(p.views3s || 0),
         an: user.name, aa: user.av, aun: user.username,
         atMs: msOf(p.at),
       };
