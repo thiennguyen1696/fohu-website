@@ -876,6 +876,22 @@ nav a,.hmb,.bt,.ib,.cx,.tb,.ds-mini button{transition:background-color .18s ease
 .ins-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--acs);color:var(--tx)}
 .ins-pill.fl{background:rgba(0,0,0,.09);color:var(--tx)}[data-theme=dark] .ins-pill.fl{background:rgba(255,255,255,.16)}
 .ins-back{display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:var(--gl);border:1px solid var(--gl-b);box-shadow:var(--gl-sh);margin-bottom:14px;flex-wrap:wrap}
+/* Hiệu ứng Liquid Glass cho hàng nút hồ sơ & nút Phân tích màu đỏ */
+.ph>.pbt .btn.g{position:relative;overflow:hidden;background:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.52) 52%,rgba(240,243,250,.78) 100%);backdrop-filter:blur(22px) saturate(210%);-webkit-backdrop-filter:blur(22px) saturate(210%);border:1px solid rgba(255,255,255,.96);box-shadow:0 0 0 1px rgba(15,23,42,.065),0 6px 18px rgba(15,23,42,.08),inset 0 1.5px 0 rgba(255,255,255,1),inset 0 -1.5px 2px rgba(15,23,42,.05);color:var(--tx)}
+.ph>.pbt .btn.g::before,.ph>.pbt .btn.ins-btn::before{content:'';position:absolute;inset:1px 1px 48% 1px;border-radius:999px;pointer-events:none}
+.ph>.pbt .btn.g::before{background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,0) 100%)}
+[data-theme=dark] .ph>.pbt .btn.g{background:linear-gradient(155deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.07) 55%,rgba(255,255,255,.14) 100%);border-color:rgba(255,255,255,.24);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(255,255,255,.28),inset 0 -1px 2px rgba(0,0,0,.35);color:#F5F5F7}
+[data-theme=dark] .ph>.pbt .btn.g::before{background:linear-gradient(180deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 100%)}
+@media(hover:hover){
+ .ph>.pbt .btn.g:hover:not(:disabled){transform:translateY(-1.5px);background:linear-gradient(155deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.68) 55%,rgba(244,246,252,.88) 100%);box-shadow:0 0 0 1px rgba(15,23,42,.09),0 10px 24px rgba(15,23,42,.12),inset 0 1.5px 0 rgba(255,255,255,1)}
+ [data-theme=dark] .ph>.pbt .btn.g:hover:not(:disabled){background:linear-gradient(155deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.12) 55%,rgba(255,255,255,.2) 100%);box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 1.5px 0 rgba(255,255,255,.35)}
+}
+.ph>.pbt .btn.ins-btn{position:relative;overflow:hidden;background:linear-gradient(160deg,#FF5A52 0%,#E6222E 52%,#C91220 100%);backdrop-filter:blur(20px) saturate(200%);-webkit-backdrop-filter:blur(20px) saturate(200%);border:1px solid rgba(255,176,172,.58);color:#FFFFFF;box-shadow:0 8px 20px rgba(230,34,46,.32),0 2px 6px rgba(230,34,46,.18),inset 0 1.5px 0 rgba(255,255,255,.52),inset 0 -1.5px 2px rgba(120,0,12,.28)}
+.ph>.pbt .btn.ins-btn::before{background:linear-gradient(180deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,0) 100%)}
+@media(hover:hover){
+ .ph>.pbt .btn.ins-btn:hover:not(:disabled){transform:translateY(-1.5px);background:linear-gradient(160deg,#FF6860 0%,#F22633 52%,#D41423 100%);box-shadow:0 10px 24px rgba(230,34,46,.42),0 3px 8px rgba(230,34,46,.22),inset 0 1.5px 0 rgba(255,255,255,.62)}
+}
+.ph>.pbt .btn:active{transform:scale(.95)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
@@ -1524,7 +1540,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='17-12-2026.3';
+const APP_VER='17-12-2026.4';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1771,7 +1787,7 @@ function profile(){const rt=route();let uid=rt.startsWith('u/')?rt.slice(2):rt==
  return `<div class="cover" ${cvr(u)?`style="cursor:zoom-in;background-image:url(${cvr(u)})" onclick="zoomI(${zk(cvr(u))})"`:''}></div>
  <div class="ph">${av(u,110,1)}<div class="pn"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${E(u.name)}</h2>${bdg(u.plan)}</div><div style="color:var(--mu);font-size:14px;margin-top:2px">${u.username?'@'+E(u.username):own?'<a style="color:var(--act);cursor:pointer" onclick="editP()">Đặt tên người dùng</a>':''}${rl.length?' · '+ratingChip(uid):''}</div>
   </div><div class="st2"><span><b>${all.length}</b> bài đăng</span><span><b>${fc.f}</b> người quan tâm</span><span><b>${fc.g}</b> đang quan tâm</span></div>
-  ${own?`<div class="pbt"><button class="btn g" onclick="editP()">Chỉnh sửa hồ sơ</button><button class="btn g" onclick="go('insights')">${AI.chart} Phân tích</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button><button class="btn g ico" onclick="go('settings')" title="Cài đặt" aria-label="Cài đặt">${ICO.settings}</button></div>`
+  ${own?`<div class="pbt"><button class="btn g" onclick="editP()">Chỉnh sửa hồ sơ</button><button class="btn ins-btn" onclick="go('insights')">${AI.chart} Phân tích</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button><button class="btn g ico" onclick="go('settings')" title="Cài đặt" aria-label="Cài đặt">${ICO.settings}</button></div>`
   :au?`<div class="pbt"><button class="btn ${FOL.has(uid)?'g':''}" onclick="toggleF('${uid}')">${FOL.has(uid)?'Đang quan tâm':'Quan tâm'}</button><button class="btn g" onclick="dm('${uid}')">Nhắn tin</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button>${isAdm?`<button class="btn g" onclick="adPlanModal('${uid}')">Cấp gói</button>${u.plan&&u.plan!=='free'?`<button class="btn dg" onclick="adCancelPlan('${uid}')">Hủy gói</button>`:''}`:''}</div>`
   :`<div class="pbt"><button class="btn" onclick="login()">Đăng nhập để kết nối</button><button class="btn g ico" onclick="openQR('${uid}')" title="Mã QR trang cá nhân" aria-label="Mã QR trang cá nhân">${AI.qr}</button><button class="btn g ico" onclick="shareProfile('${uid}')" title="Chia sẻ trang cá nhân" aria-label="Chia sẻ trang cá nhân">${AI.share}</button></div>`}</div>
  <div class="pc">${u.bio?`<p style="margin:0 0 10px;font-size:14px;line-height:1.5;white-space:pre-line">${linkMentions(u.bio)}</p>`:own?`<p style="margin:0 0 10px;font-size:13.5px"><a style="color:var(--act);cursor:pointer;font-weight:600" onclick="bioP()">+ Thêm giới thiệu (Bio)</a></p>`:''}${(u.skills||[]).length?`<div>${u.skills.map(k=>`<span class="sk">${E(k)}</span>`).join('')}</div>`:''}
