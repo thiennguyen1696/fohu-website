@@ -986,10 +986,10 @@ const zk=(src,v,list,pid)=>{Z.push({src,v,list,pid});return Z.length-1};
 let GZ=null,CS={},meT=0;
 const subC=id=>{if(CS[id])return;CS[id]=1;onSnapshot(query(collection(db,'posts',id,'comments'),orderBy('at')),s=>{C[id]=s.docs.map(d=>d.data());need(C[id].map(c=>c.uid));draw()})};
 const gPanel=()=>{const z=GZ;if(!z||!z.pid)return '';const p=findP(z.pid);if(!p)return '<div class="gph">Bài viết không còn tồn tại</div>';if(au)subC(p.id);
- const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,cs=C[p.id]||[];
+ const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,vw=Number(p.views||0),isVid=isV(p.video),cs=C[p.id]||[];
  return `<div class="gph">${av(u,40)}<div style="flex:1;min-width:0"><b onclick="closeZ();nav('u/${p.uid}')">${E(u.name)}</b> ${bdg(u.plan)}${au&&au.uid!==p.uid&&!FOL.has(p.uid)?`<span class="fb2" style="margin-left:8px" onclick="toggleF('${p.uid}')">Quan tâm</span>`:''}<small>${ago(p.at)}${p.editedAt?' · Đã chỉnh sửa':''}</small></div>${au&&au.uid===p.uid?`<span class="ib" title="Chỉnh sửa bài viết" onclick="closeZ();editPost('${p.id}')">${AI.edit}</span>`:''}${au&&au.uid!==p.uid?`<span class="ib" title="Nhắn tin" onclick="closeZ();dm('${p.uid}')">${AI.send}</span>`:''}<button class="ib gcl" title="Đóng" onclick="gSheet(0)">✕</button></div>
  ${p.cap?`<div class="gcap">${linkMentions(p.cap)}</div>`:''}${pmeta(p)?`<div style="padding:0 16px 10px">${pmeta(p)}</div>`:''}
- <div class="gst"><span>${n?`<span style="color:#C94865;display:inline-flex;vertical-align:-3px">${AI.heartS}</span> ${n}`:''}</span><span>${cs.length?cs.length+' bình luận':''}</span></div>
+ <div class="gst"><span>${n?`<span style="color:#C94865;display:inline-flex;vertical-align:-3px">${AI.heartS}</span> ${n}`:''}${isVid?`${n?' · ':''}<span style="display:inline-flex;align-items:center;gap:4px;vertical-align:-2px">${AI.eye} ${nf(vw)} lượt xem</span>`:''}</span><span>${cs.length?cs.length+' bình luận':''}</span></div>
  <div class="gac"><button class="${liked?'on':''}${liked&&popLikeId===p.id?' lk-pop':''}" onclick="like('${p.id}')">${AI.heart(liked)} Thích</button><button onclick="document.getElementById('gci').focus()">${AI.cm} Bình luận</button><button onclick="share('${p.id}')">${AI.share} Chia sẻ</button><button onclick="dlCur()" title="Tải xuống kèm watermark FOHU">${AI.dl} Tải</button></div>
  <div class="gpb">${cs.map(c=>{const cu=U[c.uid]||{};return `<div class="gc2">${av(cu,32)}<div><div class="gbb"><b>${E(cu.name||'')}</b>${linkMentions(c.t)}</div><small>${ago(c.at)}</small></div></div>`}).join('')||'<div style="color:var(--mu);font-size:13px;text-align:center;padding:16px 0">Chưa có bình luận nào. Hãy là người đầu tiên!</div>'}</div>
  <div class="gpa">${au?`<div class="gin">${av(me||{},32)}<input id="gci" placeholder="Viết bình luận… (gõ @ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){cmt('${p.id}',this)}"><button class="ib" title="Gửi" onclick="gSend('${p.id}')">${AI.send}</button></div>`:'<div style="text-align:center;font-size:13px;color:var(--mu)"><a style="color:var(--act);cursor:pointer" onclick="closeZ();login()">Đăng nhập</a> để thích và bình luận</div>'}</div>`};
@@ -1026,9 +1026,9 @@ const lbTe=e=>{if(!GZ||!lbEl())return;const mode=LB.mode;
  LB.mode=''};
 // Thanh thông tin phía dưới ảnh (điện thoại): tác giả, mô tả, số thích/bình luận, nút Thích - Bình luận - Chia sẻ
 const gInfo=()=>{const z=GZ;if(!z||!z.pid)return '';const p=findP(z.pid);if(!p)return '';
- const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,vw=Number(p.views||0),cs=C[p.id]||[];
+ const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,vw=Number(p.views||0),isVid=isV(p.video),cs=C[p.id]||[];
  return `<div class="au2">${av(u,36)}<div style="min-width:0"><b>${E(u.name)}</b><small>${ago(p.at)}${p.feel?` · ${E(p.feel.e)} ${E(p.feel.t)}`:''}${p.loc?` · ${mapLink(p)}${E(p.loc)}</a>`:''}</small></div></div>${p.cap?`<div class="lbcap" onclick="this.classList.toggle('open')">${linkMentions(p.cap)}</div>`:''}
- <div class="lbcn" onclick="gSheet(1)"><span>${n?`<span style="color:#FCAFC1;display:inline-flex;vertical-align:-3px">${AI.heartS}</span> ${n}`:''}${vw?`${n?' · ':''}<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:-2px">${AI.eye} ${fmtC(vw)} lượt xem</span>`:''}</span><span>${cs.length?cs.length+' bình luận':''}</span></div>
+ <div class="lbcn" onclick="gSheet(1)"><span>${n?`<span style="color:#FCAFC1;display:inline-flex;vertical-align:-3px">${AI.heartS}</span> ${n}`:''}${isVid?`${n?' · ':''}<span style="display:inline-flex;align-items:center;gap:3px;vertical-align:-2px">${AI.eye} ${fmtC(vw)} lượt xem</span>`:''}</span><span>${cs.length?cs.length+' bình luận':''}</span></div>
  <div class="lba"><button class="${liked?'on':''}${liked&&popLikeId===p.id?' lk-pop':''}" onclick="like('${p.id}')">${AI.heart(liked)} Thích</button><button onclick="gSheet(1)">${AI.cm} Bình luận</button><button onclick="share('${p.id}')">${AI.share} Chia sẻ</button><button onclick="dlCur()">${AI.dl} Tải</button></div>`};
 const gShow=()=>{flushVidTrack();const z=GZ,pm=!!z.pid,wasOpen=!!$('#lb .lb');LB.s=1;LB.x=0;LB.y=0;LB.mode='';clearTimeout(LB.pending);
  $('#lb').innerHTML=`<div class="lb${wasOpen?'':' lb-open'}${pm?' pm':''}${z.v?' vid':''}${z.cm?' cm':''}${z.hid?' hid':''}" onclick="if(event.target===this)closeZ()"><button class="lbx" onclick="closeZ()">✕</button><button class="lbdl" title="Tải xuống (có watermark FOHU)" aria-label="Tải xuống" onclick="dlCur()">${AI.dl}</button><div class="lbm" ontouchstart="lbTs(event)" ontouchmove="lbTm(event)" ontouchend="lbTe(event)" ontouchcancel="lbTe(event)">${z.list&&z.list.length>1?`<button class="lbn l" onclick="gz(-1)">‹</button><button class="lbn r" onclick="gz(1)">›</button><div class="lbc">${z.i+1} / ${z.list.length}</div>`:''}${z.v?`<video src="${E(z.src)}" controls controlsList="nodownload" autoplay playsinline></video>`:`<img src="${E(z.src)}" draggable="false">`}</div>${pm?`<div class="lbi" id="lbi">${gInfo()}</div><div class="lbs" onclick="gSheet(0)"></div><div class="gp" id="gp">${gPanel()}</div>`:''}</div>`;
@@ -1511,7 +1511,7 @@ const closeM=()=>{CMP=false;DS_OPEN=false;OB_OPEN=false;if(DL_ABORT){DL_ABORT();
 
 /* ---- Cập nhật phiên bản mới tự động ---- */
 const bioCnt=el=>{const c=$('#bioc');if(c)c.textContent=(el.value||'').length+'/200'};
-const APP_VER='17-12-2026.1';
+const APP_VER='17-12-2026.2';
 let UPD=null,updDismissed='',lastUpdChk=0;
 const updSuppressed=v=>{if(!v||v===APP_VER||v===updDismissed)return true;
  try{if(sessionStorage.fohuUpdSkip===v)return true;
@@ -1714,10 +1714,10 @@ function drawNow(){Z=[];const r=route().split('/')[0];seoMeta(r);
  else if(iqFoc){const niq=$('#inb-q');if(niq){niq.focus();try{niq.setSelectionRange(niq.value.length,niq.value.length)}catch(e){}}}
  else if(ivFoc){const niv=$('#ins-vq');if(niv){niv.focus();try{niv.setSelectionRange(niv.value.length,niv.value.length)}catch(e){}}}
  const curRk=route(),appEl=$('#app');if(appEl){if(curRk!==lastRouteAnim){lastRouteAnim=curRk;clearTimeout(pgInT);appEl.classList.remove('pg-in');void appEl.offsetWidth;appEl.classList.add('pg-in');pgInT=setTimeout(()=>appEl.classList.remove('pg-in'),700)}else{clearTimeout(pgInT);appEl.classList.remove('pg-in')}}if(SQ.trim()&&$('#srp')&&$('#srp').classList.contains('open'))renderSearch();if(GZ&&GZ.pid)gRefresh()}
-function pin(p,o={}){const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,vw=Number(p.views||0),list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null,own=au&&au.uid===p.uid;
- return `<div class="pin" data-pid="${E(p.id)}">${safe(p.img)?`<div class="pw"><img class="im" loading="lazy" decoding="async" alt="${E((p.cap||'').slice(0,100))||'Ảnh trên FOHU'}" src="${safe(p.thumb)||p.img}" style="cursor:zoom-in" onclick="zoomI(${zk(p.img,false,list,p.id)})">${list?`<span class="mb">${AI.multi} ${list.length}</span>`:''}</div>`:isV(p.video)?`<div class="pw"><video class="im" src="${E(p.video)}${safe(p.thumb)?'':'#t=0.1'}"${safe(p.thumb)?` poster="${p.thumb}" preload="none"`:' preload="metadata"'} muted playsinline style="cursor:pointer" onclick="zoomI(${zk(p.video,true,null,p.id)})"></video><span class="pl"><i>${AI.play2}</i></span>${vw?`<span class="pv-badge">${AI.eye} ${fmtC(vw)}</span>`:''}</div>`:''}<div class="bd"><p>${linkMentions(p.cap)}</p>${pmeta(p)}
+function pin(p,o={}){const u=U[p.uid]||(p.an?{name:p.an,av:p.aa,username:p.aun}:au?{}:{name:'Thành viên FOHU'}),liked=au&&(p.likedBy||[]).includes(au.uid),n=(p.likedBy||[]).length,vw=Number(p.views||0),isVid=isV(p.video),list=p.imgs&&p.imgs.length>1?p.imgs.filter(safe):null,own=au&&au.uid===p.uid;
+ return `<div class="pin" data-pid="${E(p.id)}">${safe(p.img)?`<div class="pw"><img class="im" loading="lazy" decoding="async" alt="${E((p.cap||'').slice(0,100))||'Ảnh trên FOHU'}" src="${safe(p.thumb)||p.img}" style="cursor:zoom-in" onclick="zoomI(${zk(p.img,false,list,p.id)})">${list?`<span class="mb">${AI.multi} ${list.length}</span>`:''}</div>`:isVid?`<div class="pw"><video class="im" src="${E(p.video)}${safe(p.thumb)?'':'#t=0.1'}"${safe(p.thumb)?` poster="${p.thumb}" preload="none"`:' preload="metadata"'} muted playsinline style="cursor:pointer" onclick="zoomI(${zk(p.video,true,null,p.id)})"></video><span class="pl"><i>${AI.play2}</i></span><span class="pv-badge" title="${nf(vw)} lượt xem">${AI.eye} ${fmtC(vw)}</span></div>`:''}<div class="bd"><p>${linkMentions(p.cap)}</p>${pmeta(p)}
  ${o.noAuthor?'':`<div class="au" onclick="nav('u/${p.uid}')">${av(u,26)}<span class="an">${E(u.name)}</span>${bdg(u.plan)}${FOL.has(p.uid)?'<span class="fl">Đang quan tâm</span>':au&&!own?`<span class="fb2" onclick="event.stopPropagation();toggleF('${p.uid}')">+ Quan tâm</span>`:''}</div>`}
- <div class="act"><span class="${liked?'lk':''}${liked&&popLikeId===p.id?' lk-pop':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span class="sp"></span><span class="pm-more" title="Thêm tác vụ" onmouseenter="pmHov(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})" onmouseleave="pmLeave()" onclick="event.stopPropagation();pmTog(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})">${AI.more}</span></div>${(n||vw)?`<div class="lc">${n?`${nf(n)} lượt thích`:''}${n&&vw?' · ':''}${vw?`${fmtC(vw)} lượt xem`:''}</div>`:''}
+ <div class="act"><span class="${liked?'lk':''}${liked&&popLikeId===p.id?' lk-pop':''}" title="Thích" onclick="like('${p.id}')">${AI.heart(liked)}</span><span title="Bình luận" onclick="toggleC('${p.id}')">${AI.cm}</span><span class="sp"></span><span class="pm-more" title="Thêm tác vụ" onmouseenter="pmHov(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})" onmouseleave="pmLeave()" onclick="event.stopPropagation();pmTog(this,'${p.id}',${o.hl?1:0},${o.pinned?1:0})">${AI.more}</span></div>${(n||isVid)?`<div class="lc" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${n?`<span>${nf(n)} lượt thích</span>`:''}${n&&isVid?'<span>·</span>':''}${isVid?`<span style="display:inline-flex;align-items:center;gap:4px">${AI.eye} ${fmtC(vw)} lượt xem</span>`:''}</div>`:''}
  ${open[p.id]?`<div class="cm">${(C[p.id]||[]).map(c=>`<div><b>${E(U[c.uid]?.name||'')}</b>: ${linkMentions(c.t)}</div>`).join('')}<input placeholder="Viết bình luận… (@ để tag)" oninput="mnpInput(this)" onkeydown="if(mnpKey(event,this))return;if(event.key==='Enter'&&this.value){cmt('${p.id}',this)}"></div>`:''}</div></div>`}
 const tagBar=(active='')=>{const ts=collectTags().slice(0,12);if(!ts.length)return '';
  return `<div class="tag-bar">${ts.map(t=>`<button type="button" class="tag-chip${t.k===active?' on':''}" onclick="openTag('${E(t.label)}')">#${E(t.label)} <small>${t.n}</small></button>`).join('')}</div>`};
@@ -1875,8 +1875,8 @@ const trkPost=(pid,type,extra={})=>{
  if(!pid||!type)return;
  const src=extra.src||evSrc(pid);
  INS_Q.push({pid,type,src,...(extra.sec?{sec:Math.round(extra.sec)}:{})});
- if(type==='view'){const p=findP(pid);if(p&&!INS_SEEN['lv_'+pid]){INS_SEEN['lv_'+pid]=Date.now();p.views=Number(p.views||0)+1}}
- if(type==='watch'||type==='v3s'||type==='thru'||INS_Q.length>=8)flushInsQ();
+ if(type==='view'){const p=findP(pid);if(p&&(!INS_SEEN['lv_'+pid]||Date.now()-INS_SEEN['lv_'+pid]>10000)){INS_SEEN['lv_'+pid]=Date.now();p.views=Number(p.views||0)+1;if(isV(p.video)){if(GZ&&GZ.pid===pid)gRefresh();draw()}}}
+ if(type==='view'||type==='watch'||type==='v3s'||type==='thru'||INS_Q.length>=8)flushInsQ();
  else if(!INS_QT)INS_QT=setTimeout(()=>flushInsQ(),2200);
 };
 const observePins=()=>{
@@ -1929,9 +1929,11 @@ const bindVidTrack=(pid,vel)=>{
  };
  const onStop=()=>{if(st.unflushed>=1){const sec=Math.round(st.unflushed);st.unflushed=0;trkPost(pid,'watch',{sec})}};
  vel.addEventListener('play',onPlay);
+ vel.addEventListener('playing',onPlay);
  vel.addEventListener('timeupdate',onTime);
  vel.addEventListener('pause',onStop);
  vel.addEventListener('ended',()=>{if(!st.sentThru&&st.watched>=1){st.sentThru=true;trkPost(pid,'thru')}onStop()});
+ if(!vel.paused&&vel.readyState>=2)onPlay();
 };
 
 let INS={range:'30',media:'all',sort:'views',chart:'views',postId:'',vq:'',data:null,postData:null,key:'',busy:false,err:''};
